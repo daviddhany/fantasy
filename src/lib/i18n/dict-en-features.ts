@@ -133,4 +133,7 @@ export const EN_FEATURES: Record<string, string> = {
   "مسح فريق {name}؟ هتتمسح تشكيلته وتحويلاته ونقطه كلها، والطفل يقدر يعمل فريق جديد.": "Delete the team {name}? Its squad, transfers and points are all deleted, and the child can create a new team.",
   "مسح الفريق": "Delete team",
   "فيه فريق واحد بس للخدام وهو موجود بالفعل.": "There is only one servants' team and it already exists.",
+  "مسح المشرف {name} نهائياً؟ مش هيقدر يدخل تاني.": "Delete the admin {name} for good? They will no longer be able to sign in.",
+  "مش ممكن تمسح الحساب ده.": "This account cannot be deleted.",
+  "مش ممكن تمسح حسابك إنت.": "You cannot delete your own account.",
 };

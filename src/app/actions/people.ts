@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { guard } from "@/lib/actions-util";
 import { appMode } from "@/lib/config";
-import { DomainError, audit, canAdminChild, createStaffTeam, deleteStaffTeam, isAdmin, setAdminAssignment, updateStaffTeam } from "@/lib/domain";
+import { DomainError, audit, canAdminChild, createStaffTeam, deleteAdmin, deleteStaffTeam, isAdmin, setAdminAssignment, updateStaffTeam } from "@/lib/domain";
 import { discardAccount, provisionAccount, setPassword } from "@/lib/auth/accounts";
 import { generatePassword, verifyPassword } from "@/lib/auth/password";
 import { requireAdmin, requireSuperAdmin, requireViewer } from "@/lib/auth/session";
@@ -139,6 +139,18 @@ export async function assignAdminAction(input: { accountId: string; staffTeamId:
     const v = await requireSuperAdmin();
     await store.mutate(v.account.id, (s, ctx) => setAdminAssignment(s, ctx, input));
     revalidatePath("/", "layout");
+    return true;
+  });
+}
+
+/** Removes an admin completely: from the league and from the login provider (super admin only). */
+export async function deleteAdminAction(accountId: string) {
+  return guard(async () => {
+    const v = await requireSuperAdmin();
+    if (accountId === v.account.id) throw new DomainError("forbidden", "مش ممكن تمسح حسابك إنت.");
+    await store.mutate(v.account.id, (s, ctx) => deleteAdmin(s, ctx, accountId));
+    await discardAccount(accountId);
+    revalidatePath("/admin/admins");
     return true;
   });
 }

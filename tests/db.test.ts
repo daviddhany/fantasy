@@ -56,7 +56,7 @@ let teamB: string;
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(STUB);
-  for (const f of ["0001_schema.sql", "0002_rls.sql", "0003_functions.sql", "0004_storage.sql", "0005_app_support.sql", "0006_classes_prices_roles.sql", "0007_staff_teams.sql", "0008_servant_players.sql", "0009_captain_is_manager.sql", "0010_snapshot_delete.sql"]) await db.exec(read(`migrations/${f}`));
+  for (const f of ["0001_schema.sql", "0002_rls.sql", "0003_functions.sql", "0004_storage.sql", "0005_app_support.sql", "0006_classes_prices_roles.sql", "0007_staff_teams.sql", "0008_servant_players.sql", "0009_captain_is_manager.sql", "0010_snapshot_delete.sql", "0011_delete_admin.sql"]) await db.exec(read(`migrations/${f}`));
   await db.exec(`grant usage on schema public to anon, authenticated, service_role;
     grant all on all tables in schema public to authenticated, service_role;
     grant execute on all functions in schema public to anon, authenticated, service_role;`);

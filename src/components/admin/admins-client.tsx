@@ -5,6 +5,7 @@ import {
   assignAdminAction,
   createAdminAction,
   createStaffTeamAction,
+  deleteAdminAction,
   deleteStaffTeamAction,
   resetPasswordAction,
   setAdminDisabledAction,
@@ -231,6 +232,9 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
                       <Button size="sm" variant="secondary" disabled={reset.pending} onClick={() => reset.run(() => resetPasswordAction(r.id), (d) => setCreds(d))}>
                         {t("تصفير كلمة السر")}
                       </Button>
+                      <ActionButton size="sm" variant="danger" confirmText={t("مسح المشرف {name} نهائياً؟ مش هيقدر يدخل تاني.", { name: r.username })} action={() => deleteAdminAction(r.id)}>
+                        {t("مسح")}
+                      </ActionButton>
                     </span>
                   ) : (
                     <span className="text-white/50">-</span>

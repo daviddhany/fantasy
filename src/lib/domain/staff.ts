@@ -76,3 +76,11 @@ export function setAdminAssignment(state: State, ctx: Ctx, p: { accountId: strin
   a.classIds = knownClasses(state, p.classIds);
   audit(state, ctx, "admin.assign", "account", a.id, { team: p.staffTeamId, classes: a.classIds.length });
 }
+
+/** Removes an admin account from the league (never a super admin). Records they created stay. */
+export function deleteAdmin(state: State, ctx: Ctx, accountId: string) {
+  const a = state.accounts.find((x) => x.id === accountId);
+  if (!a || a.role !== "admin") throw new DomainError("forbidden", "مش ممكن تمسح الحساب ده.");
+  state.accounts = state.accounts.filter((x) => x.id !== accountId);
+  audit(state, ctx, "admin.delete", "account", accountId, { username: a.username });
+}

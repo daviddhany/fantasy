@@ -1,6 +1,5 @@
 import { LanguageToggle, ThemeToggle } from "@/components/settings-toggles";
 import { getT } from "@/lib/i18n/server";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Trophy } from "lucide-react";
 import { getViewer } from "@/lib/auth/session";
@@ -39,12 +38,6 @@ export default async function LoginPage() {
         <div className="panel">
           <LoginForm />
         </div>
-        <p className="text-center text-sm text-white/70">
-          {t("معاك كود دعوة من الخادم؟")}{" "}
-          <Link href="/join" className="font-extrabold text-accent underline">
-            {t("فعّل حسابك")}
-          </Link>
-        </p>
       </main>
     </>
   );

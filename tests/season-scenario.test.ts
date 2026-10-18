@@ -1,5 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import {
+  addAdjustment,
+  deleteAdmin,
   addDefaultActivities,
   adminScope,
   advanceRounds,
@@ -424,6 +426,20 @@ describe("8-week season", () => {
     const tabs = buildSheetTabs(s);
     const wb = await readWorkbook(await writeWorkbook(tabs));
     expect(Object.keys(wb).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("deleting an admin who recorded data works and keeps those records", async () => {
+    const adm: Account = { id: crypto.randomUUID(), username: "temp-admin", passwordHash: "", role: "admin", childIds: [], staffTeamId: null, classIds: [], disabled: false, createdAt: clock.toISOString() };
+    await mutate((st) => void st.accounts.push(adm));
+    const s0 = await load();
+    const kid = s0.children.find((c) => !c.isServant)!;
+    await mutate((st, ctx) => addAdjustment(st, ctx, { roundId: roundN(st, 1).id, playerId: kid.id, points: 2, reason: "مكافأة", confirmFinalized: true }), adm.id);
+    const before = (await load()).adjustments.length;
+    await mutate((st, ctx) => deleteAdmin(st, ctx, adm.id), accounts.superadmin.id);
+    const s1 = await load();
+    expect(s1.accounts.some((a) => a.id === adm.id)).toBe(false);
+    expect(s1.adjustments).toHaveLength(before); // what they entered is still there
+    await expect(mutate((st, ctx) => deleteAdmin(st, ctx, accounts.superadmin.id))).rejects.toThrow(); // never a super admin
   });
 
   it("reset: a brand new competition starts from zero and keeps the children", async () => {
