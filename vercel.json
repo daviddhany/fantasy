@@ -1,15 +1,13 @@
 {
+  "regions": ["arn1"],
   "crons": [
     {
       "path": "/api/cron/lock-rounds",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 3 * * *"
     },
     {
       "path": "/api/cron/sync-sheet",
-      "schedule": "*/10 * * * *"
+      "schedule": "0 4 * * *"
     }
-  ],
-  "regions": [
-    "arn1"
   ]
 }
