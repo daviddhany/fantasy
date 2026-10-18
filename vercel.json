@@ -1,0 +1,15 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/lock-rounds",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/sync-sheet",
+      "schedule": "*/10 * * * *"
+    }
+  ],
+  "regions": [
+    "arn1"
+  ]
+}

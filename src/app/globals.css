@@ -1,0 +1,177 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --navy-950: 6 8 24;
+  --navy-900: 10 15 44;
+  --navy-800: 16 24 63;
+  --navy-700: 26 37 89;
+  --navy-600: 39 53 122;
+  --fg: 255 255 255;
+  --accent: 248 221 117;
+  --danger: 252 165 165;
+  --success: 56 194 100;
+  --warn: 252 211 77;
+  --page-bg: radial-gradient(120% 60% at 15% -10%, rgba(134, 87, 238, 0.35), transparent 60%), radial-gradient(90% 50% at 90% -5%, rgba(245, 197, 66, 0.18), transparent 55%), linear-gradient(180deg, #0a0f2c 0%, #060818 70%);
+  --page-solid: #060818;
+  --hero: linear-gradient(135deg, rgba(59, 26, 134, 0.8), rgba(16, 24, 63, 0.8));
+  --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --navy-950: 238 241 255;
+  --navy-900: 255 255 255;
+  --navy-800: 255 255 255;
+  --navy-700: 226 231 252;
+  --navy-600: 203 211 245;
+  --fg: 16 24 63;
+  --accent: 146 96 10;
+  --danger: 185 28 28;
+  --success: 21 128 61;
+  --warn: 146 64 14;
+  --page-bg: radial-gradient(120% 60% at 15% -10%, rgba(134, 87, 238, 0.18), transparent 60%), radial-gradient(90% 50% at 90% -5%, rgba(245, 197, 66, 0.22), transparent 55%), linear-gradient(180deg, #f6f7ff 0%, #e9edff 70%);
+  --page-solid: #eef1ff;
+  --hero: linear-gradient(135deg, #e7e0ff, #ffffff);
+  --shadow-card: 0 8px 24px rgba(30, 40, 100, 0.14);
+}
+
+html {
+  background: var(--page-solid);
+}
+
+body {
+  @apply font-sans text-ink antialiased;
+  min-height: 100dvh;
+  background: var(--page-bg);
+  background-attachment: fixed;
+}
+
+/* Visible keyboard focus everywhere */
+:focus-visible {
+  outline: 3px solid #f5c542;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-3xl border border-white/10 bg-navy-800/70 p-4 backdrop-blur;
+    box-shadow: var(--shadow-card);
+  }
+  .hero {
+    @apply rounded-3xl border border-white/10 p-4 backdrop-blur;
+    background: var(--hero);
+    box-shadow: var(--shadow-card);
+  }
+  .pill {
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-bold;
+  }
+  .field {
+    @apply w-full min-h-12 rounded-2xl border border-white/15 bg-navy-900/80 px-4 text-base text-ink placeholder:text-white/40;
+  }
+  .th {
+    @apply whitespace-nowrap px-3 py-2 text-start text-xs font-bold text-white/60;
+  }
+  .td {
+    @apply px-3 py-2 align-middle text-sm;
+  }
+}
+
+/* ---- Player card: artwork frame + live HTML content (all text is real, dynamic text) ---------- */
+.fcard {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 601 / 894;
+  width: 100%;
+  direction: rtl;
+  isolation: isolate;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.fcard-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url("/card/frame.webp") center / 100% 100% no-repeat;
+}
+.fcard[data-art="custom"] .fcard-bg { background-image: url("/card/frame-custom.webp"); }
+.fcard[data-frame="gold"] .fcard-bg { filter: hue-rotate(125deg) saturate(1.25); }
+.fcard[data-frame="emerald"] .fcard-bg { filter: hue-rotate(-155deg) saturate(1.1); }
+.fcard-art {
+  position: absolute;
+  z-index: 1;
+  left: 9%;
+  width: 82%;
+  top: 14%;
+  height: 49%;
+  overflow: hidden;
+  border-radius: 2cqw 2cqw 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  background: #10183f;
+}
+/* player cut-out / avatar drawn directly over the artwork (right of the printed rating) */
+.fcard-cutout {
+  position: absolute;
+  z-index: 1;
+  left: 27%;
+  width: 70%;
+  top: 11%;
+  height: 53%;
+  object-fit: contain;
+  object-position: center bottom;
+  -webkit-mask-image: linear-gradient(to bottom, #000 86%, transparent);
+  mask-image: linear-gradient(to bottom, #000 86%, transparent);
+}
+/* transparency checkerboard behind a cut-out while cropping */
+.checker {
+  background-color: #cfd3e6;
+  background-image: linear-gradient(45deg, #aab0cc 25%, transparent 25%), linear-gradient(-45deg, #aab0cc 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #aab0cc 75%), linear-gradient(-45deg, transparent 75%, #aab0cc 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+.fcard-cutout > svg { width: 100%; height: 100%; }
+.fcard > .fc { position: absolute; z-index: 2; }
+.fcard[data-selected="true"] { transform: translateY(-2px); filter: drop-shadow(0 0 2.2cqw #f5c542) drop-shadow(0 0 5cqw rgba(245, 197, 66, 0.7)); }
+
+.pitch {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 36px, transparent 36px 72px),
+    radial-gradient(100% 70% at 50% 0%, #38c264 0%, #1b7a3a 55%, #0d3b1c 100%);
+  border-radius: 28px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+.pitch::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  pointer-events: none;
+}
+.pitch::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -46px;
+  width: 92px;
+  height: 92px;
+  margin-left: -46px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

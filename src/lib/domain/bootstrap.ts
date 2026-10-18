@@ -1,0 +1,49 @@
+import { randomUUID } from "node:crypto";
+import { createActivity } from "./admin";
+import { DEFAULT_TEMPLATE, defaultSeason } from "./settings";
+import type { Ctx, State } from "./types";
+
+/** A brand-new, empty league: one season with default settings and the shared card template. */
+export function emptyState(now: Date, opts: { leagueName?: string; leagueId?: string; seasonId?: string } = {}): State {
+  const season = defaultSeason(opts.seasonId ?? randomUUID());
+  return {
+    schemaVersion: 1,
+    league: { id: opts.leagueId ?? randomUUID(), name: opts.leagueName ?? "دوري الأبطال" },
+    season,
+    cardTemplates: [{ ...DEFAULT_TEMPLATE, createdAt: now.toISOString() }],
+    classes: ["الفصل الأول", "الفصل الثاني", "الفصل الثالث"].map((name, i) => ({ id: randomUUID(), name, letter: "ABC"[i], position: i + 1 })),
+    staffTeams: [],
+    children: [],
+    accounts: [],
+    invites: [],
+    teams: [],
+    rounds: [],
+    activities: [],
+    activityVersions: [],
+    occurrences: [],
+    participation: [],
+    adjustments: [],
+    transfers: [],
+    chipActivations: [],
+    freeHitBackups: [],
+    snapshots: [],
+    playerResults: [],
+    teamResults: [],
+    idempotency: {},
+    audit: [],
+  };
+}
+
+/** The six standard activities. Names and points are only starting values: admins edit them in the dashboard. */
+export function addDefaultActivities(state: State, ctx: Ctx) {
+  const mk = (name: string, points: number, recurrence: "weekly" | "fortnightly" | "monthly", childVisible = false) =>
+    createActivity(state, ctx, { name, points, recurrence, countsAsParticipation: true, childVisible });
+  return {
+    liturgy: mk("حضور القداس الإلهي", 5, "weekly"),
+    hymns: mk("حضور فصل الألحان", 3, "weekly"),
+    bible: mk("حضور اجتماع الكتاب المقدس", 3, "weekly"),
+    recitation: mk("التسميع / الحفظ", 4, "weekly"),
+    challenge: mk("تحدي كل أسبوعين (حفظ مزمور)", 8, "fortnightly", true),
+    confession: mk("متابعة الاعتراف الشهرية", 5, "monthly"),
+  };
+}
