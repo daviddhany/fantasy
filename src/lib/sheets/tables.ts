@@ -21,7 +21,9 @@ const H = {
 };
 
 const norm = (v: Cell) => String(v ?? "").trim();
-const col = (header: Cell[], names: string[]) => header.findIndex((h) => names.includes(norm(h).toLowerCase()));
+/** Header text without notes in brackets: "Password (birthday)" and "Class(osra)" mean "password" and "class". */
+const headerKey = (v: Cell) => norm(v).replace(/[(（\[][^)）\]]*[)）\]]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const col = (header: Cell[], names: string[]) => header.findIndex((h) => names.includes(headerKey(h)));
 
 // ------------------------------------------------------------------ children
 
@@ -56,7 +58,7 @@ export function parseChildrenTable(table: Table): ParsedChildren {
   const problems: string[] = [];
   // a column we do not understand (e.g. a differently spelled "password") must never be ignored silently
   const known = new Set(Object.values(H).flat());
-  for (const h of header) if (norm(h) && !known.has(norm(h).toLowerCase())) problems.push(`العمود "${norm(h)}" مش معروف وهيتجاهل. استخدم: الاسم، الفصل، كلمة السر.`);
+  for (const h of header) if (norm(h) && !known.has(headerKey(h))) problems.push(`العمود "${norm(h)}" مش معروف وهيتجاهل. استخدم: الاسم، الفصل، كلمة السر.`);
   const rows: ParsedChildren["rows"] = [];
   for (const r of table.slice(1)) {
     const name = norm(r[iName]);

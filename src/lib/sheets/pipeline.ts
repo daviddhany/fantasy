@@ -1,8 +1,10 @@
 import {
   DomainError,
+  addClass,
   applyChildrenImport,
   audit,
   planChildrenImport,
+  resolveClass,
   syncAttendance,
   usernameForCode,
   type Ctx,
@@ -45,7 +47,25 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
     const parsed = parseChildrenTable(input.children);
     report.problems.push(...parsed.problems);
     if (parsed.rows.length) {
-      const s0 = await deps.read();
+      let s0 = await deps.read();
+      // a class name that does not exist yet is created (a typo makes a new class: the report says so)
+      const unknown = [...new Set(parsed.rows.map((r) => r.classText.trim()).filter((t) => t && !resolveClass(s0, t) && t.length >= 2 && t.length <= 30))];
+      if (unknown.length) {
+        const made: string[] = [];
+        await deps.mutate(actor, (s, ctx) => {
+          for (const name of unknown) {
+            if (resolveClass(s, name)) continue;
+            try {
+              addClass(s, ctx, { name });
+              made.push(name);
+            } catch {
+              /* too many classes: the rows of that class are reported as errors below */
+            }
+          }
+        });
+        for (const name of made) report.problems.push(`اتعمل فصل جديد: ${name}`);
+        s0 = await deps.read();
+      }
       const plan = planChildrenImport(s0, parsed.rows);
       // a password that is too short is an error to fix, never silently replaced by a random one
       plan.forEach((p, i) => {

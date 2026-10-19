@@ -160,4 +160,5 @@ export const EN_FEATURES: Record<string, string> = {
   "موجود في تشكيلة فريق تاني.": "Is in another team's squad.",
   "كان في تشكيلة فريق في جولة.": "Was in a team's squad in a round.",
   "ليه تحويلات مسجلة.": "Has recorded transfers.",
+  "اتعمل فصل جديد: {name}": "A new class was created: {name}",
 };

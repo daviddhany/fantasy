@@ -145,6 +145,22 @@ describe("children import with random passwords", () => {
     expect(provisioned.some((p) => p.password === "kyrillos-pass-1")).toBe(true);
   });
 
+  it("understands headers with notes in brackets, creates a class it does not know, and keeps numeric passwords", async () => {
+    const rep = await importFromTables(deps, null, {
+      children: [["Name", "Class(osra)", "Password (birthday)"], ["Mina", "Pope kirolous", 14102015], ["Mark", "Pope kirolous", "06122016"], ["Paula", "Pope kirolous", 18042015]],
+    });
+    expect(rep.problems).toEqual(["اتعمل فصل جديد: Pope kirolous"]);
+    expect(rep.children).toMatchObject({ created: 3, accountsCreated: 3, errors: [] });
+    expect(provisioned.map((p) => p.password).sort()).toEqual(["06122016", "14102015", "18042015"]);
+    const s = await store.load();
+    const cls = s.classes.find((k) => k.name === "Pope kirolous")!;
+    expect(s.children.every((c) => c.classId === cls.id)).toBe(true);
+    // a second upload of the same class does not create it again
+    const again = await importFromTables(deps, null, { children: [["Name", "Class(osra)", "Password (birthday)"], ["Peter", "Pope kirolous", "11112015"]] });
+    expect(again.problems).toEqual([]);
+    expect((await store.load()).classes.filter((k) => k.name === "Pope kirolous")).toHaveLength(1);
+  });
+
   it("parses Arabic and English headers and ignores blank lines", () => {
     const p = parseChildrenTable([["Name", "Class", "Code", "Password"], ["مينا", "A", "", ""], ["", "", "", ""], ["مارك", "B", "B-001", "secret-pass"]]);
     expect(p.rows).toEqual([
