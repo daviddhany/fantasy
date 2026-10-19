@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   addAdjustment,
   deleteAdmin,
+  deleteChildren,
   addDefaultActivities,
   adminScope,
   advanceRounds,
@@ -458,5 +459,22 @@ describe("8-week season", () => {
     s = await store.read(clock);
     expect(s.rounds).toHaveLength(4);
     expect(updateSeason).toBeTypeOf("function");
+  });
+});
+
+describe("after the season", () => {
+  it("every child can be deleted from the real database once the history is cleared", async () => {
+    const s0 = await load();
+    const ids = s0.children.map((c) => c.id);
+    expect(ids.length).toBe(40);
+    const r = await mutate((st, ctx) => deleteChildren(st, ctx, ids));
+    expect(r.blocked).toEqual([]);
+    expect(r.deleted).toHaveLength(40);
+    expect(r.accountIds).toHaveLength(30); // the 30 children's logins go too
+    const s1 = await load();
+    expect(s1.children).toHaveLength(0);
+    expect(s1.teams).toHaveLength(0);
+    expect(s1.accounts.filter((a) => a.role === "guardian")).toHaveLength(0);
+    expect(s1.accounts.some((a) => a.role === "superadmin")).toBe(true); // admins stay
   });
 });

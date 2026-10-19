@@ -23,6 +23,7 @@ import {
   renameClass,
   resetCompetition,
   deleteTeam,
+  deleteChildren,
   canAdminChild,
   adminScope,
   isFullAdmin,
@@ -44,6 +45,7 @@ import {
   voidRecord,
   CHIPS,
 } from "@/lib/domain";
+import { discardAccount } from "@/lib/auth/accounts";
 import { generateInviteCode, hashInviteCode } from "@/lib/auth/password";
 import { requireAdmin } from "@/lib/auth/session";
 import { deletePhotos } from "@/lib/photos/storage";
@@ -420,5 +422,18 @@ export async function resetCompetitionAction(input: { confirm: string; deleteTea
     await store.mutate(v.account.id, (st, ctx) => resetCompetition(st, ctx, { deleteTeams: input.deleteTeams }));
     revalidatePath("/", "layout");
     return true;
+  });
+}
+
+/** Deletes children without history (see domain/reset.ts). Servants (players) need a full admin. */
+export async function deleteChildrenAction(childIds: string[]) {
+  return admin(async (v) => {
+    if (childIds.length === 0) throw new DomainError("none", "اختار طفل واحد على الأقل.");
+    assertKids(v, childIds);
+    const r = await store.mutate(v.account.id, (s, ctx) => deleteChildren(s, ctx, childIds));
+    for (const id of r.accountIds) await discardAccount(id);
+    await deletePhotos(r.photoPaths);
+    revalidatePath("/", "layout");
+    return { deleted: r.deleted.length, blocked: r.blocked.map((b) => ({ name: b.name, reason: b.reason })) };
   });
 }

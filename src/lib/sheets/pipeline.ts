@@ -47,6 +47,11 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
     if (parsed.rows.length) {
       const s0 = await deps.read();
       const plan = planChildrenImport(s0, parsed.rows);
+      // a password that is too short is an error to fix, never silently replaced by a random one
+      plan.forEach((p, i) => {
+        const pw = parsed.rows[i].password;
+        if (!p.error && pw && pw.length < 8) p.error = "كلمة السر لازم تكون 8 حروف على الأقل.";
+      });
       report.children.errors = plan.filter((p) => p.error).map((p) => ({ row: p.row, message: p.error! }));
       const taken = new Set(s0.accounts.map((a) => a.username));
       const hasAccount = new Set(s0.accounts.filter((a) => a.role === "guardian").flatMap((a) => a.childIds));

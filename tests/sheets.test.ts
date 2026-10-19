@@ -128,6 +128,23 @@ describe("children import with random passwords", () => {
     expect((await store.load()).accounts.find((a) => a.username === "a001")!.childIds).toEqual([before]);
   });
 
+  it("uses the passwords that are in the sheet, in any common spelling of the column", async () => {
+    const rep = await importFromTables(deps, null, { children: [["الاسم", "الفصل", "الباسورد"], ["مينا", "A", "mina-pass-2026"], ["مارك", "B", "mark-pass-2026"]] });
+    expect(rep.problems).toEqual([]);
+    expect(provisioned.map((p) => p.password).sort()).toEqual(["mark-pass-2026", "mina-pass-2026"]);
+    expect(rep.credentials.map((c) => c.password).sort()).toEqual(["mark-pass-2026", "mina-pass-2026"]);
+  });
+
+  it("never replaces a given password silently: short ones are errors, unknown columns are reported", async () => {
+    const rep = await importFromTables(deps, null, { children: [["الاسم", "الفصل", "سر"], ["مينا", "A", "mina-pass-2026"], ["بولا", "C", "123"]] });
+    expect(rep.problems.join()).toContain("سر");
+    expect(provisioned.some((p) => p.password === "mina-pass-2026")).toBe(false); // an unknown column is not guessed
+    const rep2 = await importFromTables(deps, null, { children: [["الاسم", "الفصل", "كلمة السر"], ["مارك", "B", "short"], ["كيرلس", "A", "kyrillos-pass-1"]] });
+    expect(rep2.children.created).toBe(1);
+    expect(rep2.children.errors).toHaveLength(1);
+    expect(provisioned.some((p) => p.password === "kyrillos-pass-1")).toBe(true);
+  });
+
   it("parses Arabic and English headers and ignores blank lines", () => {
     const p = parseChildrenTable([["Name", "Class", "Code", "Password"], ["مينا", "A", "", ""], ["", "", "", ""], ["مارك", "B", "B-001", "secret-pass"]]);
     expect(p.rows).toEqual([

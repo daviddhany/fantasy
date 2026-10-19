@@ -13,11 +13,11 @@ export const TAB = {
 } as const;
 
 const H = {
-  code: ["الكود", "code"],
-  name: ["الاسم", "name"],
-  class: ["الفصل", "class"],
-  username: ["اسم المستخدم", "username"],
-  password: ["كلمة السر", "password"],
+  code: ["الكود", "كود", "code"],
+  name: ["الاسم", "اسم", "اسم الطفل", "name"],
+  class: ["الفصل", "فصل", "class"],
+  username: ["اسم المستخدم", "username", "user"],
+  password: ["كلمة السر", "كلمة المرور", "الباسورد", "باسورد", "الرقم السري", "الرقم السرى", "password", "pass", "pwd"],
 };
 
 const norm = (v: Cell) => String(v ?? "").trim();
@@ -53,13 +53,17 @@ export function parseChildrenTable(table: Table): ParsedChildren {
   const iCode = col(header, H.code);
   const iPass = col(header, H.password);
   if (iName < 0) return { rows: [], problems: ["مفيش عمود \"الاسم\" في الشيت."] };
+  const problems: string[] = [];
+  // a column we do not understand (e.g. a differently spelled "password") must never be ignored silently
+  const known = new Set(Object.values(H).flat());
+  for (const h of header) if (norm(h) && !known.has(norm(h).toLowerCase())) problems.push(`العمود "${norm(h)}" مش معروف وهيتجاهل. استخدم: الاسم، الفصل، كلمة السر.`);
   const rows: ParsedChildren["rows"] = [];
   for (const r of table.slice(1)) {
     const name = norm(r[iName]);
     if (!name) continue; // blank line
     rows.push({ name, classText: iClass >= 0 ? norm(r[iClass]) : "", code: iCode >= 0 && norm(r[iCode]) ? norm(r[iCode]) : undefined, password: iPass >= 0 && norm(r[iPass]) ? norm(r[iPass]) : undefined });
   }
-  return { rows, problems: [] };
+  return { rows, problems };
 }
 
 // ------------------------------------------------------------------ attendance matrix
