@@ -2,7 +2,7 @@ import { getT } from "@/lib/i18n/server";
 import { ResetPanel } from "@/components/admin/reset-panel";
 import { RoundsClient, type RoundRow } from "@/components/admin/rounds-client";
 import { requireFullAdmin } from "@/lib/auth/session";
-import { formatCairo, isoToCairoLocal, sortedRounds } from "@/lib/domain";
+import { addDaysLocal, cairoDate, formatCairo, isoToCairoLocal, sortedRounds } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,11 @@ export default async function RoundsPage() {
       teamsScored: s.teamResults.filter((x) => x.roundId === r.id && x.eligible).length,
     };
   });
+  // the usual week: starts Sunday 00:00, squads close Thursday 23:59, points count Friday to Saturday night
+  const today = cairoDate(new Date());
+  const dow = new Date(`${today}T00:00:00Z`).getUTCDay(); // 0 = Sunday
+  const nextSunday = addDaysLocal(`${today}T00:00`, dow === 0 ? 7 : 7 - dow);
+  const series = { startsAt: nextSunday, deadlineAt: `${addDaysLocal(nextSunday, 4).slice(0, 10)}T23:59` };
   const last = rounds[rounds.length - 1];
   const nextStart = last ? new Date(new Date(last.endsAt).getTime()) : new Date();
   const defaults = {
@@ -36,7 +41,7 @@ export default async function RoundsPage() {
   };
   return (
     <>
-      <RoundsClient rounds={rows} defaults={defaults} />
+      <RoundsClient rounds={rows} defaults={defaults} series={series} />
       <ResetPanel />
     </>
   );

@@ -103,6 +103,7 @@ function SeriesForm({ defaults }: { defaults: { startsAt: string; deadlineAt: st
     >
       <h2 className="text-lg font-black text-accent">{t("إنشاء جولات كتير مرة واحدة")}</h2>
       <p className="text-sm text-white/70">{t("اكتب بداية أول جولة وآخر ميعاد للتعديل فيها، وكام جولة عايز. باقي الجولات بتتعمل لوحدها بنفس المواعيد (بتوقيت القاهرة).")}</p>
+      <p className="text-sm font-bold text-accent">{t("الأسبوع المعتاد: الجولة بتبدأ الأحد 12 بالليل، والتعديل لحد الخميس 11:59 م، والنقط بتتحسب من الجمعة لحد السبت بالليل. دي القيم المكتوبة تحت، وتقدر تغيّرها.")}</p>
       <div className="grid gap-3 md:grid-cols-4">
         <div><Label htmlFor="s-start">{t("بداية أول جولة")}</Label><Input id="s-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required /></div>
         <div><Label htmlFor="s-dead">{t("آخر ميعاد للتعديل في أول جولة")}</Label><Input id="s-dead" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} required /></div>
@@ -117,20 +118,20 @@ function SeriesForm({ defaults }: { defaults: { startsAt: string; deadlineAt: st
   );
 }
 
-export function RoundsClient({ rounds, defaults }: { rounds: RoundRow[]; defaults: { name: string; startsAt: string; endsAt: string; deadlineAt: string } }) {
+export function RoundsClient({ rounds, defaults, series }: { rounds: RoundRow[]; defaults: { name: string; startsAt: string; endsAt: string; deadlineAt: string }; series: { startsAt: string; deadlineAt: string } }) {
   const t = useT();
   const add = useAction();
   const [v, setV] = React.useState(defaults);
   return (
     <div className="space-y-4">
-      <SeriesForm defaults={defaults} />
+      <SeriesForm defaults={series} />
       <form className="panel space-y-3" onSubmit={(e) => { e.preventDefault(); add.run(() => addRoundAction(v)); }}>
         <h2 className="text-lg font-black">{t("جولة جديدة")}</h2>
         <DateFields v={v} set={setV} />
         <ErrorLine error={add.error} />
         <Button type="submit" disabled={add.pending}>{t("أضف الجولة")}</Button>
       </form>
-      <p className="text-sm text-white/70">{t("القفل التلقائي بيحصل بالـ cron كل 5 دقايق (أو أول طلب بعد الموعد)، وكل تعديل بيتأكد من الموعد النهائي بنفسه. القفل متكرر بأمان.")}</p>
+      <p className="text-sm text-white/70">{t("القفل والفتح والاعتماد بيحصلوا لوحدهم مع أول زيارة للموقع (والـ cron مرة كل يوم كشبكة أمان)، وكل تعديل بيتأكد من الموعد النهائي بنفسه.")}</p>
       {[...rounds].reverse().map((r) => <RoundCard key={r.id} r={r} />)}
     </div>
   );

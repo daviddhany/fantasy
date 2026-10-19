@@ -60,7 +60,7 @@ export function DataClient({ sheetId, serviceEmail, syncedAt }: { sheetId: strin
         <h2 className="flex items-center gap-2 text-xl font-black text-accent">
           <FileSpreadsheet className="size-5" /> {t("شيت جوجل (لايف)")}
         </h2>
-        <p className="text-sm text-white/80">{t("اربط شيت جوجل مرة واحدة، والخدام يكتبوا فيه الأولاد والحضور والتسميع. التطبيق بيقرا الشيت كل 10 دقايق (أو لما تدوس مزامنة) ويكتب فيه الترتيب والبيانات تاني، فمش محتاج تنزّل وترفع ملفات.")}</p>
+        <p className="text-sm text-white/80">{t("اربط شيت جوجل مرة واحدة، والخدام يكتبوا فيه الأولاد والحضور والتسميع. التطبيق بيقرا الشيت مرة كل يوم (أو لما تدوس مزامنة) ويكتب فيه الترتيب والبيانات تاني، فمش محتاج تنزّل وترفع ملفات.")}</p>
         {serviceEmail ? (
           <p className="rounded-2xl bg-navy-900/70 p-3 text-sm">
             {t("اعمل Share للشيت مع الإيميل ده كـ Editor:")} <b dir="ltr" className="select-all break-all font-mono" data-testid="service-email">{serviceEmail}</b>

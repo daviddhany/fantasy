@@ -46,7 +46,7 @@ export const EN_FEATURES: Record<string, string> = {
   "صف {n}": "Row {n}",
   "شيت جوجل": "Google Sheet",
   "شيت جوجل (لايف)": "Google Sheet (live)",
-  "اربط شيت جوجل مرة واحدة، والخدام يكتبوا فيه الأولاد والحضور والتسميع. التطبيق بيقرا الشيت كل 10 دقايق (أو لما تدوس مزامنة) ويكتب فيه الترتيب والبيانات تاني، فمش محتاج تنزّل وترفع ملفات.": "Connect a Google Sheet once and the servants type the kids, attendance and recitation into it. The app reads the sheet every 10 minutes (or when you press sync) and writes the standings and data back, so you never have to download and upload files.",
+  "اربط شيت جوجل مرة واحدة، والخدام يكتبوا فيه الأولاد والحضور والتسميع. التطبيق بيقرا الشيت مرة كل يوم (أو لما تدوس مزامنة) ويكتب فيه الترتيب والبيانات تاني، فمش محتاج تنزّل وترفع ملفات.": "Connect a Google Sheet once and the servants type the kids, attendance and recitation into it. The app reads the sheet once a day (or when you press sync) and writes the standings and data back, so you never have to download and upload files.",
   "اعمل Share للشيت مع الإيميل ده كـ Editor:": "Share the sheet with this email as Editor:",
   "ربط جوجل لسه مش متظبط على السيرفر (GOOGLE_SERVICE_ACCOUNT_JSON). كلم اللي مسؤول عن الاستضافة.": "Google access isn't configured on the server yet (GOOGLE_SERVICE_ACCOUNT_JSON). Ask whoever manages the hosting.",
   "رابط الشيت": "Sheet link",
@@ -161,4 +161,6 @@ export const EN_FEATURES: Record<string, string> = {
   "كان في تشكيلة فريق في جولة.": "Was in a team's squad in a round.",
   "ليه تحويلات مسجلة.": "Has recorded transfers.",
   "اتعمل فصل جديد: {name}": "A new class was created: {name}",
+  "الأسبوع المعتاد: الجولة بتبدأ الأحد 12 بالليل، والتعديل لحد الخميس 11:59 م، والنقط بتتحسب من الجمعة لحد السبت بالليل. دي القيم المكتوبة تحت، وتقدر تغيّرها.": "The usual week: the round starts Sunday at midnight, squads can be edited until Thursday 11:59 pm, and points count from Friday to Saturday night. These are the values below; you can change them.",
+  "القفل والفتح والاعتماد بيحصلوا لوحدهم مع أول زيارة للموقع (والـ cron مرة كل يوم كشبكة أمان)، وكل تعديل بيتأكد من الموعد النهائي بنفسه.": "Locking, opening and finalizing happen by themselves on the first visit to the site (the daily cron is a safety net), and every edit checks the deadline itself.",
 };

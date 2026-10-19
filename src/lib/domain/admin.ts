@@ -1,7 +1,7 @@
 import { DomainError } from "./errors";
 import { audit, clone, mustRound, requireReason, seasonStarted, uid } from "./helpers";
 import { computeRound } from "./rounds";
-import { cairoDate, cairoMonth } from "./time";
+import { addDaysLocal, cairoDate, cairoMonth, isoToCairoLocal } from "./time";
 import { validateSeason, validateTemplate } from "./settings";
 import type {
   ActivityDefinition,
@@ -300,6 +300,15 @@ export function createOccurrence(
   return occ;
 }
 
+/**
+ * The day an activity of a round is scored on: the day after the squad deadline (Thursday 23:59 -> Friday), so the
+ * points of the week come from Friday to Saturday night. Never later than the day the round ends.
+ */
+export function scoringDate(round: { deadlineAt: string; endsAt: string }): string {
+  const next = addDaysLocal(isoToCairoLocal(round.deadlineAt), 1).slice(0, 10);
+  return next > cairoDate(round.endsAt) ? cairoDate(round.deadlineAt) : next;
+}
+
 export function generateOccurrences(state: State, ctx: Ctx, activityId: string, roundIds?: string[]): ActivityOccurrence[] {
   const a = state.activities.find((x) => x.id === activityId);
   if (!a) throw new DomainError("activity_not_found", "النشاط ده مش موجود.");
@@ -307,7 +316,7 @@ export function generateOccurrences(state: State, ctx: Ctx, activityId: string, 
   const created: ActivityOccurrence[] = [];
   for (const r of target) {
     if (state.occurrences.some((o) => o.activityId === a.id && o.roundId === r.id)) continue;
-    created.push(createOccurrence(state, ctx, { activityId: a.id, roundId: r.id }));
+    created.push(createOccurrence(state, ctx, { activityId: a.id, roundId: r.id, date: scoringDate(r) }));
   }
   return created;
 }
