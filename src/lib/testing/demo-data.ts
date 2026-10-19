@@ -17,6 +17,12 @@ import {
   type State,
 } from "../domain";
 
+/** The demo data is built in fast-forward: the next round is opened right after each lock. */
+function openNext(state: State) {
+  const next = [...state.rounds].sort((a, b) => a.number - b.number).find((r) => r.status === "upcoming");
+  if (next && !state.rounds.some((r) => r.status === "open")) next.status = "open";
+}
+
 export const LEAGUE_ID = "00000000-0000-4000-8000-000000000001";
 export const SEASON_ID = "00000000-0000-4000-8000-000000000002";
 const NAMES = [
@@ -124,6 +130,7 @@ export function buildDemoState(real = new Date(), password = "test-only-1234"): 
 
   // Round 1 -> lock/finalize
   lockRound(state, at(new Date(deadlines[0].getTime() + 60_000)), rounds[0].id);
+  openNext(state);
   record(0, at(new Date(deadlines[0].getTime() + DAY)));
   finalizeRound(state, at(new Date(deadlines[0].getTime() + 2 * DAY)), rounds[0].id);
 
@@ -135,6 +142,7 @@ export function buildDemoState(real = new Date(), password = "test-only-1234"): 
   swap(1, 3, { ...r2, actorAccountId: "acc_mark" }, "seed-wc");
   swap(4, 1, { ...r2, actorAccountId: "acc_bishoy" }, "seed-r2-5");
   lockRound(state, at(new Date(deadlines[1].getTime() + 60_000)), rounds[1].id);
+  openNext(state);
   record(1, at(new Date(deadlines[1].getTime() + DAY)));
   finalizeRound(state, at(new Date(deadlines[1].getTime() + 2 * DAY)), rounds[1].id);
 
@@ -144,6 +152,7 @@ export function buildDemoState(real = new Date(), password = "test-only-1234"): 
   setChip(state, { ...r3, actorAccountId: "acc_kyrillos" }, { teamId: teamIds[3], chip: "BB" });
   swap(5, 3, { ...r3, actorAccountId: "acc_antonios" }, "seed-r3-6");
   lockRound(state, at(new Date(deadlines[2].getTime() + 60_000)), rounds[2].id);
+  openNext(state);
   record(2, at(new Date(deadlines[2].getTime() + DAY)));
   finalizeRound(state, at(new Date(deadlines[2].getTime() + 2 * DAY)), rounds[2].id);
 

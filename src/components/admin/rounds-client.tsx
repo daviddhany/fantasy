@@ -103,7 +103,7 @@ function SeriesForm({ defaults }: { defaults: { startsAt: string; deadlineAt: st
     >
       <h2 className="text-lg font-black text-accent">{t("إنشاء جولات كتير مرة واحدة")}</h2>
       <p className="text-sm text-white/70">{t("اكتب بداية أول جولة وآخر ميعاد للتعديل فيها، وكام جولة عايز. باقي الجولات بتتعمل لوحدها بنفس المواعيد (بتوقيت القاهرة).")}</p>
-      <p className="text-sm font-bold text-accent">{t("الأسبوع المعتاد: الجولة بتبدأ الأحد 12 بالليل، والتعديل لحد الخميس 11:59 م، والنقط بتتحسب من الجمعة لحد السبت بالليل. دي القيم المكتوبة تحت، وتقدر تغيّرها.")}</p>
+      <p className="text-sm font-bold text-accent">{t("الأسبوع المعتاد: الجولة بتبدأ الإثنين 12 بالليل والطفل يعدّل فريقه لحد الخميس 11:59 م، والنقط بتتحسب من الجمعة لحد السبت بالليل، ويشوفها الأحد، وبعدها الإثنين نبدأ من الأول. دي القيم المكتوبة تحت، وتقدر تغيّرها.")}</p>
       <div className="grid gap-3 md:grid-cols-4">
         <div><Label htmlFor="s-start">{t("بداية أول جولة")}</Label><Input id="s-start" type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} required /></div>
         <div><Label htmlFor="s-dead">{t("آخر ميعاد للتعديل في أول جولة")}</Label><Input id="s-dead" type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} required /></div>

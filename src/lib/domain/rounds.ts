@@ -127,7 +127,9 @@ export function lockRound(state: State, ctx: Ctx, roundId: string, opts: { manua
   round.playerPrice = state.season.playerPrice;
 
   const next = sortedRounds(state).find((r) => r.status === "upcoming");
-  if (next && !state.rounds.some((r) => r.status === "open")) next.status = "open";
+  // the next round opens when it starts (not before): between the deadline and the next start nobody edits squads.
+  // A manual lock by an admin opens it right away.
+  if (next && !state.rounds.some((r) => r.status === "open") && (opts.manual || ctx.now.getTime() >= new Date(next.startsAt).getTime())) next.status = "open";
 
   audit(state, ctx, opts.manual ? "round.lock.manual" : "round.lock", "round", round.id, { snapshots, ineligible });
   computeRound(state, round.id);

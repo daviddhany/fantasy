@@ -51,6 +51,9 @@ export function teamWithSquad(w: ReturnType<typeof world>, managerIdx = 0, from 
 }
 
 export function lockR1(w: ReturnType<typeof world>) {
-  return lockRound(w.state, ctxAt("2026-10-05T12:00:01Z"), w.r1.id);
+  const out = lockRound(w.state, ctxAt("2026-10-05T12:00:01Z"), w.r1.id);
+  // rounds open when they start; these scenarios let squads be edited for round 2 right after the lock
+  if (w.r2.status === "upcoming") openRound(w.state, ctxAt("2026-10-05T12:00:02Z"), w.r2.id);
+  return out;
 }
 export type { ChipType };

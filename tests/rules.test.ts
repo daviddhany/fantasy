@@ -13,6 +13,7 @@ import {
   defaultSeason,
   finalizeRound,
   lockDueRounds,
+  advanceRounds,
   lockRound,
   nextAllowance,
   pitchRows,
@@ -220,6 +221,9 @@ describe("deadline enforcement", () => {
     expect(again).toHaveLength(0);
     expect(lockRound(w.state, ctxAt("2026-10-05T15:00:00Z"), w.r1.id).alreadyLocked).toBe(true);
     expect(JSON.stringify(w.state.snapshots)).toBe(snap);
+    // the next round opens when it starts, not at the lock
+    expect(w.state.rounds.find((r) => r.id === w.r2.id)!.status).toBe("upcoming");
+    advanceRounds(w.state, ctxAt("2026-10-08T01:00:00Z"));
     expect(w.state.rounds.find((r) => r.id === w.r2.id)!.status).toBe("open");
   });
   it("later edits never change a locked round snapshot", () => {

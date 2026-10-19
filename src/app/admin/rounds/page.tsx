@@ -26,11 +26,11 @@ export default async function RoundsPage() {
       teamsScored: s.teamResults.filter((x) => x.roundId === r.id && x.eligible).length,
     };
   });
-  // the usual week: starts Sunday 00:00, squads close Thursday 23:59, points count Friday to Saturday night
+  // the usual week: squads open Monday 00:00 and close Thursday 23:59, points count Friday to Saturday night, results are seen on Sunday
   const today = cairoDate(new Date());
   const dow = new Date(`${today}T00:00:00Z`).getUTCDay(); // 0 = Sunday
-  const nextSunday = addDaysLocal(`${today}T00:00`, dow === 0 ? 7 : 7 - dow);
-  const series = { startsAt: nextSunday, deadlineAt: `${addDaysLocal(nextSunday, 4).slice(0, 10)}T23:59` };
+  const nextMonday = addDaysLocal(`${today}T00:00`, dow === 1 ? 7 : (8 - dow) % 7 || 7);
+  const series = { startsAt: nextMonday, deadlineAt: `${addDaysLocal(nextMonday, 3).slice(0, 10)}T23:59` };
   const last = rounds[rounds.length - 1];
   const nextStart = last ? new Date(new Date(last.endsAt).getTime()) : new Date();
   const defaults = {

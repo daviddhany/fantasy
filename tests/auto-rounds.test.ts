@@ -15,8 +15,10 @@ describe("rounds run themselves", () => {
     expect(roundsNeedAdvance(w.state, t1)).toBe(true);
     const r1 = advanceRounds(w.state, ctxAt(t1.toISOString()));
     expect(r1.locked).toHaveLength(1);
-    expect(status(w)).toEqual(["locked", "open", "upcoming"]);
+    expect(status(w)).toEqual(["locked", "upcoming", "upcoming"]); // round 2 starts on Oct 8
     expect(roundsNeedAdvance(w.state, t1)).toBe(false);
+    advanceRounds(w.state, ctxAt("2026-10-08T01:00:00Z"));
+    expect(status(w)).toEqual(["locked", "open", "upcoming"]);
 
     // round 1 ended on Oct 8; not final until a day later
     advanceRounds(w.state, ctxAt("2026-10-08T12:00:00Z"));

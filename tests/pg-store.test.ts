@@ -107,7 +107,8 @@ describe("Postgres store", () => {
     await store.mutate(null, (s, ctx) => lockRound(s, ctx, open.id, { manual: true })); // idempotent
     const s = await store.load();
     expect(s.rounds.find((r) => r.id === open.id)!.status).toBe("locked");
-    expect(s.rounds.find((r) => r.number === open.number + 1)!.status).toBe("open");
+    const next = s.rounds.find((r) => r.number === open.number + 1)!;
+    expect(next.status).toBe("open"); // a manual lock opens the next round straight away
     expect(s.snapshots.filter((x) => x.roundId === open.id)).toHaveLength(8);
     await expect(pg.query("update round_squad_snapshots set deduction = 99")).rejects.toThrow(/immutable/);
     const occ = s.occurrences.find((o) => o.roundId === open.id && s.activities.find((a) => a.id === o.activityId)!.name.includes("القداس"))!;
@@ -117,13 +118,16 @@ describe("Postgres store", () => {
     expect(s2.teamResults.filter((r) => r.roundId === open.id).some((r) => r.total > 0)).toBe(true);
   });
 
-  it("lazy lock: reading after a deadline locks the round once", async () => {
+  it("lazy scheduler: reading after the start opens the round, reading after the deadline locks it once", async () => {
     const s = await store.load();
-    const open = s.rounds.find((r) => r.status === "open")!;
-    const later = new Date(new Date(open.deadlineAt).getTime() + 60_000);
+    const next = [...s.rounds].sort((x, y) => x.number - y.number).find((r) => r.status === "upcoming" || r.status === "open")!;
+    const started = new Date(new Date(next.startsAt).getTime() + 60_000);
+    const opened = await store.read(started);
+    expect(opened.rounds.find((r) => r.id === next.id)!.status).toBe("open");
+    const later = new Date(new Date(next.deadlineAt).getTime() + 60_000);
     const seen = await store.read(later);
-    expect(seen.rounds.find((r) => r.id === open.id)!.status).toBe("locked");
-    expect((await store.load()).rounds.find((r) => r.id === open.id)!.status).toBe("locked");
+    expect(seen.rounds.find((r) => r.id === next.id)!.status).toBe("locked");
+    expect((await store.load()).rounds.find((r) => r.id === next.id)!.status).toBe("locked");
   });
 
   it("loadRows covers every mapped table", async () => {

@@ -161,6 +161,6 @@ export const EN_FEATURES: Record<string, string> = {
   "كان في تشكيلة فريق في جولة.": "Was in a team's squad in a round.",
   "ليه تحويلات مسجلة.": "Has recorded transfers.",
   "اتعمل فصل جديد: {name}": "A new class was created: {name}",
-  "الأسبوع المعتاد: الجولة بتبدأ الأحد 12 بالليل، والتعديل لحد الخميس 11:59 م، والنقط بتتحسب من الجمعة لحد السبت بالليل. دي القيم المكتوبة تحت، وتقدر تغيّرها.": "The usual week: the round starts Sunday at midnight, squads can be edited until Thursday 11:59 pm, and points count from Friday to Saturday night. These are the values below; you can change them.",
+  "الأسبوع المعتاد: الجولة بتبدأ الإثنين 12 بالليل والطفل يعدّل فريقه لحد الخميس 11:59 م، والنقط بتتحسب من الجمعة لحد السبت بالليل، ويشوفها الأحد، وبعدها الإثنين نبدأ من الأول. دي القيم المكتوبة تحت، وتقدر تغيّرها.": "The usual week: the round starts Monday at midnight and children edit their team until Thursday 11:59 pm; points count from Friday to Saturday night, they see them on Sunday, and on Monday we start again. These are the values below; you can change them.",
   "القفل والفتح والاعتماد بيحصلوا لوحدهم مع أول زيارة للموقع (والـ cron مرة كل يوم كشبكة أمان)، وكل تعديل بيتأكد من الموعد النهائي بنفسه.": "Locking, opening and finalizing happen by themselves on the first visit to the site (the daily cron is a safety net), and every edit checks the deadline itself.",
 };
