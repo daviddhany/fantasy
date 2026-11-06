@@ -368,7 +368,7 @@ test("language (Arabic/English, RTL/LTR) and light/dark theme are switchable and
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", after!);
   const bg = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
-  expect(bg).toMatch(after === "light" ? /238, 241, 255/ : /6, 8, 24/);
+  expect(bg).toMatch(after === "light" ? /255, 247, 224/ : /24, 8, 72/);
 
   await page.getByTestId("lang-toggle").click(); // back to Arabic for the following tests
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");

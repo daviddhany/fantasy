@@ -10,3 +10,4 @@ next-env.d.ts
 .data-e2e
 .data-dev
 public/mediapipe/wasm
+shots/

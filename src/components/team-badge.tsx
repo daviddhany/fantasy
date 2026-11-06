@@ -9,7 +9,7 @@ export const badgeLabel = (k: string) => LABELS[k] ?? k;
 export function TeamBadge({ badge, className }: { badge: string; className?: string }) {
   const Icon = ICONS[badge as keyof typeof ICONS] ?? Star;
   return (
-    <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-b from-gold-300 to-gold-500 text-onaccent shadow-glow", className)} aria-hidden>
+    <span className={cn("grid size-11 shrink-0 place-items-center rounded-2xl border-b-4 border-gold-600 bg-gradient-to-b from-gold-200 to-gold-400 text-onaccent", className)} aria-hidden>
       <Icon className="size-6" strokeWidth={2.6} />
     </span>
   );

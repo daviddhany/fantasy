@@ -29,7 +29,7 @@ export default async function LoginPage() {
           <LanguageToggle />
         </div>
         <div className="text-center">
-          <div className="mx-auto mb-4 grid size-24 animate-floaty place-items-center rounded-[28px] bg-gradient-to-b from-gold-300 to-gold-600 text-onaccent shadow-glow">
+          <div className="mx-auto mb-4 grid size-24 animate-floaty -rotate-3 place-items-center rounded-[32px] border-b-8 border-gold-600 bg-gradient-to-b from-gold-200 to-gold-400 text-onaccent shadow-glow ring-4 ring-white/40">
             <Trophy className="size-14" strokeWidth={2.4} />
           </div>
           <h1 className="text-4xl font-black text-accent">{t("دوري الأبطال")}</h1>
