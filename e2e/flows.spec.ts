@@ -406,7 +406,8 @@ test("a child edits their own name; a servant edits another child's name, avatar
   await ap.goto("/admin/children");
   await ap.getByTestId("child-link-إيريني").click();
   await fillUntilEnabled(ap, ap.locator("form", { has: ap.getByLabel("اسم العرض") }), "اسم العرض", "إيريني الصغيرة");
-  await expect(ap.getByText("اتحفظ الاسم")).toBeVisible();
+  // the page re-renders right after the save, so the heading is the reliable signal (the toast can already be gone)
+  await expect(ap.locator("h2", { hasText: "إيريني الصغيرة" })).toBeVisible();
   await ap.getByLabel("أفاتار 5").click();
   const img = await testImage();
   await expect(async () => {
