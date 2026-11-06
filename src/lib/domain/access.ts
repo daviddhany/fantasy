@@ -32,8 +32,9 @@ export function adminScope(state: State, a: Account | null | undefined): Set<str
   if (a.role === "superadmin") return null;
   if (a.role !== "admin") return new Set();
   const team = state.staffTeams.find((t) => t.id === a.staffTeamId);
-  const ids = new Set([...(team?.classIds ?? []), ...a.classIds]);
-  return ids.size ? ids : null;
+  const grades = new Set([...(team?.gradeIds ?? []), ...(a.gradeIds ?? [])]);
+  const ids = new Set([...(team?.classIds ?? []), ...a.classIds, ...state.classes.filter((k) => grades.has(k.gradeId)).map((k) => k.id)]);
+  return ids.size || grades.size ? ids : null;
 }
 
 /** Global settings (season, rounds, activities, sheets, exports, classes) need an admin without a class scope. */

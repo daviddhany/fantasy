@@ -174,4 +174,5 @@ export const EN_FEATURES: Record<string, string> = {
   "سنة جديدة": "New grade",
   "رقمها": "Its number",
   "أضف السنة": "Add grade",
+  "سنة كاملة:": "Whole grade:",
 };

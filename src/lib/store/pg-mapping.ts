@@ -21,9 +21,11 @@ export const TABLES: TableDef[] = [
   { name: "classes", pk: ["id"] },
   { name: "staff_teams", pk: ["id"] },
   { name: "staff_team_classes", pk: ["team_id", "class_id"] },
+  { name: "staff_team_grades", pk: ["team_id", "grade_id"] },
   { name: "profiles", pk: ["id"] },
   { name: "league_memberships", pk: ["league_id", "user_id"] },
   { name: "membership_classes", pk: ["league_id", "user_id", "class_id"] },
+  { name: "membership_grades", pk: ["league_id", "user_id", "grade_id"] },
   { name: "seasons", pk: ["id"], jsonb: ["chip_rules"] },
   { name: "season_card_templates", pk: ["season_id", "version"] },
   { name: "children", pk: ["id"] },
@@ -79,6 +81,7 @@ export function toRows(s: State): Rows {
     r.profiles.push({ id: a.id, display_name: a.username, username: a.username, created_at: a.createdAt });
     r.league_memberships.push({ league_id: L, user_id: a.id, role: a.role, disabled: a.disabled, staff_team_id: a.staffTeamId });
     for (const k of a.classIds) r.membership_classes.push({ league_id: L, user_id: a.id, class_id: k });
+    for (const k of a.gradeIds ?? []) r.membership_grades.push({ league_id: L, user_id: a.id, grade_id: k });
     for (const c of a.childIds) r.guardian_child_links.push({ user_id: a.id, child_id: c });
   }
   r.seasons.push({
@@ -111,6 +114,7 @@ export function toRows(s: State): Rows {
   for (const g of s.staffTeams) {
     r.staff_teams.push({ id: g.id, league_id: L, name: g.name });
     for (const k of g.classIds) r.staff_team_classes.push({ team_id: g.id, class_id: k });
+    for (const k of g.gradeIds ?? []) r.staff_team_grades.push({ team_id: g.id, grade_id: k });
   }
   for (const g of s.grades) r.grades.push({ id: g.id, league_id: L, name: g.name, level: g.level, position: g.position });
   for (const k of s.classes) r.classes.push({ id: k.id, league_id: L, grade_id: k.gradeId, name: k.name, letter: k.letter, position: k.position });
@@ -187,6 +191,7 @@ export function fromRows(r: Rows): State {
         childIds: links.filter((l) => l.user_id === p.id).map((l) => l.child_id as string),
         staffTeamId: (m.staff_team_id as string) ?? null,
         classIds: r.membership_classes.filter((x) => x.user_id === p.id).map((x) => x.class_id as string),
+        gradeIds: r.membership_grades.filter((x) => x.user_id === p.id).map((x) => x.grade_id as string),
         disabled: !!m.disabled,
         createdAt: iso(p.created_at),
       };
@@ -251,7 +256,7 @@ export function fromRows(r: Rows): State {
         createdAt: iso(c.created_at),
       })),
     accounts,
-    staffTeams: r.staff_teams.filter((g) => g.league_id === league.id).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((g) => ({ id: g.id as string, name: g.name as string, classIds: r.staff_team_classes.filter((x) => x.team_id === g.id).map((x) => x.class_id as string) })),
+    staffTeams: r.staff_teams.filter((g) => g.league_id === league.id).sort((a, b) => String(a.name).localeCompare(String(b.name))).map((g) => ({ id: g.id as string, name: g.name as string, classIds: r.staff_team_classes.filter((x) => x.team_id === g.id).map((x) => x.class_id as string), gradeIds: r.staff_team_grades.filter((x) => x.team_id === g.id).map((x) => x.grade_id as string) })),
     invites: r.child_invites
       .sort((a, b) => cmp(a, b, "created_at") || cmp(a, b, "id"))
       .map((i) => ({ id: i.id as string, childId: i.child_id as string, codeHash: i.code_hash as string, expiresAt: iso(i.expires_at), usedAt: isoOrNull(i.used_at), createdBy: (i.created_by as string) ?? "", createdAt: iso(i.created_at) })),

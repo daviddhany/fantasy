@@ -14,8 +14,10 @@ export default async function AdminsPage() {
       disabled: a.disabled,
       staffTeamId: a.staffTeamId ?? null,
       classIds: a.classIds ?? [],
+      gradeIds: a.gradeIds ?? [],
     }));
   const classes = state.classes.map((k) => ({ id: k.id, name: k.name }));
-  const teams = state.staffTeams.map((g) => ({ id: g.id, name: g.name, classIds: g.classIds }));
-  return <AdminsClient rows={rows} classes={classes} teams={teams} />;
+  const teams = state.staffTeams.map((g) => ({ id: g.id, name: g.name, classIds: g.classIds, gradeIds: g.gradeIds ?? [] }));
+  const grades = state.grades.map((g) => ({ id: g.id, name: g.name }));
+  return <AdminsClient rows={rows} classes={classes} teams={teams} grades={grades} />;
 }

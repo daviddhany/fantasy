@@ -24,6 +24,7 @@ export interface AdminRow {
   disabled: boolean;
   staffTeamId: string | null;
   classIds: string[];
+  gradeIds: string[];
 }
 export interface ClassItem {
   id: string;
@@ -33,6 +34,11 @@ export interface TeamItem {
   id: string;
   name: string;
   classIds: string[];
+  gradeIds: string[];
+}
+export interface GradeItem {
+  id: string;
+  name: string;
 }
 
 function ClassChecks({ classes, value, onChange, idp }: { classes: ClassItem[]; value: string[]; onChange: (v: string[]) => void; idp: string }) {
@@ -54,12 +60,29 @@ function ClassChecks({ classes, value, onChange, idp }: { classes: ClassItem[]; 
   );
 }
 
-function TeamRow({ team, classes }: { team: TeamItem; classes: ClassItem[] }) {
+function GradeChecks({ grades, value, onChange, idp }: { grades: GradeItem[]; value: string[]; onChange: (v: string[]) => void; idp: string }) {
+  const t = useT();
+  if (grades.length < 2) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <span className="text-xs font-bold text-white/70">{t("سنة كاملة:")}</span>
+      {grades.map((g) => (
+        <label key={g.id} className="inline-flex items-center gap-2 text-sm font-bold">
+          <input type="checkbox" id={`${idp}-${g.id}`} checked={value.includes(g.id)} onChange={(e) => onChange(e.target.checked ? [...value, g.id] : value.filter((x) => x !== g.id))} />
+          {t.data(g.name)}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function TeamRow({ team, classes, grades }: { team: TeamItem; classes: ClassItem[]; grades: GradeItem[] }) {
   const t = useT();
   const act = useAction();
   const [name, setName] = React.useState(team.name);
   const [ids, setIds] = React.useState(team.classIds);
-  const dirty = name.trim() !== team.name || [...ids].sort().join() !== [...team.classIds].sort().join();
+  const [gids, setGids] = React.useState(team.gradeIds);
+  const dirty = name.trim() !== team.name || [...ids].sort().join() !== [...team.classIds].sort().join() || [...gids].sort().join() !== [...team.gradeIds].sort().join();
   return (
     <div className="space-y-2 border-t border-white/10 pt-3" data-team={team.name}>
       <div className="flex flex-wrap items-end gap-2">
@@ -67,25 +90,27 @@ function TeamRow({ team, classes }: { team: TeamItem; classes: ClassItem[] }) {
           <Label htmlFor={`team-${team.id}`}>{t("اسم المجموعة")}</Label>
           <Input id={`team-${team.id}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         </div>
-        <Button size="sm" variant="secondary" disabled={!dirty || act.pending} onClick={() => act.run(() => updateStaffTeamAction({ teamId: team.id, name, classIds: ids }))}>
+        <Button size="sm" variant="secondary" disabled={!dirty || act.pending} onClick={() => act.run(() => updateStaffTeamAction({ teamId: team.id, name, classIds: ids, gradeIds: gids }))}>
           {t("حفظ")}
         </Button>
         <ActionButton size="sm" variant="ghost" confirmText={t("مسح المجموعة {name}؟", { name: team.name })} action={() => deleteStaffTeamAction(team.id)}>
           {t("مسح")}
         </ActionButton>
       </div>
+      <GradeChecks grades={grades} value={gids} onChange={setGids} idp={`teamg-${team.id}`} />
       <ClassChecks classes={classes} value={ids} onChange={setIds} idp={`team-${team.id}`} />
       <ErrorLine error={act.error} />
     </div>
   );
 }
 
-function Assignment({ row, classes, teams }: { row: AdminRow; classes: ClassItem[]; teams: TeamItem[] }) {
+function Assignment({ row, classes, teams, grades }: { row: AdminRow; classes: ClassItem[]; teams: TeamItem[]; grades: GradeItem[] }) {
   const t = useT();
   const act = useAction();
   const [teamId, setTeamId] = React.useState(row.staffTeamId ?? "");
   const [ids, setIds] = React.useState(row.classIds);
-  const dirty = teamId !== (row.staffTeamId ?? "") || [...ids].sort().join() !== [...row.classIds].sort().join();
+  const [gids, setGids] = React.useState(row.gradeIds);
+  const dirty = teamId !== (row.staffTeamId ?? "") || [...ids].sort().join() !== [...row.classIds].sort().join() || [...gids].sort().join() !== [...row.gradeIds].sort().join();
   return (
     <div className="space-y-2">
       <Select aria-label={`${t("مجموعة الخدام")} - ${row.username}`} className="min-h-10 w-44 !px-2 text-sm" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
@@ -96,19 +121,20 @@ function Assignment({ row, classes, teams }: { row: AdminRow; classes: ClassItem
           </option>
         ))}
       </Select>
+      <GradeChecks grades={grades} value={gids} onChange={setGids} idp={`asg-${row.id}`} />
       <ClassChecks classes={classes} value={ids} onChange={setIds} idp={`as-${row.id}`} />
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" disabled={!dirty || act.pending} onClick={() => act.run(() => assignAdminAction({ accountId: row.id, staffTeamId: teamId || null, classIds: ids }))}>
+        <Button size="sm" variant="secondary" disabled={!dirty || act.pending} onClick={() => act.run(() => assignAdminAction({ accountId: row.id, staffTeamId: teamId || null, classIds: ids, gradeIds: gids }))}>
           {t("حفظ المسؤولية")}
         </Button>
-        {!teamId && ids.length === 0 && <span className="text-xs text-white/60">{t("مسؤول عن كل الفصول")}</span>}
+        {!teamId && ids.length === 0 && gids.length === 0 && <span className="text-xs text-white/60">{t("مسؤول عن كل الفصول")}</span>}
       </div>
       <ErrorLine error={act.error} />
     </div>
   );
 }
 
-export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; classes: ClassItem[]; teams: TeamItem[] }) {
+export function AdminsClient({ rows, classes, teams, grades }: { rows: AdminRow[]; classes: ClassItem[]; teams: TeamItem[]; grades: GradeItem[] }) {
   const t = useT();
   const create = useAction();
   const reset = useAction();
@@ -117,6 +143,8 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
   const [password, setPassword] = React.useState("");
   const [newTeamId, setNewTeamId] = React.useState("");
   const [newClassIds, setNewClassIds] = React.useState<string[]>([]);
+  const [newGradeIds, setNewGradeIds] = React.useState<string[]>([]);
+  const [teamGrades, setTeamGrades] = React.useState<string[]>([]);
   const [teamName, setTeamName] = React.useState("");
   const [teamClasses, setTeamClasses] = React.useState<string[]>([]);
   const [creds, setCreds] = React.useState<Credentials | null>(null);
@@ -127,13 +155,14 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
         onSubmit={(e) => {
           e.preventDefault();
           create.run(
-            () => createAdminAction({ username, password: password || undefined, staffTeamId: newTeamId || null, classIds: newClassIds }),
+            () => createAdminAction({ username, password: password || undefined, staffTeamId: newTeamId || null, classIds: newClassIds, gradeIds: newGradeIds }),
             (d) => {
               setCreds(d);
               setUsername("");
               setPassword("");
               setNewTeamId("");
               setNewClassIds([]);
+              setNewGradeIds([]);
             },
           );
         }}
@@ -162,6 +191,7 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
           </div>
           <div>
             <Label>{t("الفصول المسؤول عنها")}</Label>
+            <GradeChecks grades={grades} value={newGradeIds} onChange={setNewGradeIds} idp="adm-new-g" />
             <ClassChecks classes={classes} value={newClassIds} onChange={setNewClassIds} idp="adm-new" />
             <p className="mt-1 text-xs text-white/60">{t("لو ما اخترتش مجموعة ولا فصل، المشرف مسؤول عن كل الفصول.")}</p>
           </div>
@@ -176,17 +206,18 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
         <h2 className="text-xl font-black text-accent">{t("مجموعات الخدام")}</h2>
         <p className="text-sm text-white/70">{t("المجموعة بتجمع كذا خادم على فصل أو أكتر. كل خادم فيها بيشوف ويسجّل لأولاد الفصول دي بس.")}</p>
         {teams.map((g) => (
-          <TeamRow key={g.id} team={g} classes={classes} />
+          <TeamRow key={g.id} team={g} classes={classes} grades={grades} />
         ))}
         <form
           className="space-y-2 border-t border-white/10 pt-3"
           onSubmit={(e) => {
             e.preventDefault();
             addTeam.run(
-              () => createStaffTeamAction({ name: teamName, classIds: teamClasses }),
+              () => createStaffTeamAction({ name: teamName, classIds: teamClasses, gradeIds: teamGrades }),
               () => {
                 setTeamName("");
                 setTeamClasses([]);
+                setTeamGrades([]);
               },
             );
           }}
@@ -198,6 +229,7 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
               {t("أضف المجموعة")}
             </Button>
           </div>
+          <GradeChecks grades={grades} value={teamGrades} onChange={setTeamGrades} idp="new-team-grade" />
           <ClassChecks classes={classes} value={teamClasses} onChange={setTeamClasses} idp="new-team-cls" />
           <ErrorLine error={addTeam.error} />
         </form>
@@ -222,7 +254,7 @@ export function AdminsClient({ rows, classes, teams }: { rows: AdminRow[]; class
                   {r.disabled && <span className="ms-2 text-xs text-white/50">{t("(موقوف)")}</span>}
                 </td>
                 <td className="td">{r.role === "superadmin" ? t("المشرف العام") : t("مشرف")}</td>
-                <td className="td">{r.role === "admin" ? <Assignment key={`${r.staffTeamId}-${r.classIds.join()}`} row={r} classes={classes} teams={teams} /> : <span className="text-white/50">{t("كل الفصول")}</span>}</td>
+                <td className="td">{r.role === "admin" ? <Assignment key={`${r.staffTeamId}-${r.classIds.join()}-${r.gradeIds.join()}`} row={r} classes={classes} teams={teams} grades={grades} /> : <span className="text-white/50">{t("كل الفصول")}</span>}</td>
                 <td className="td">
                   {r.role === "admin" ? (
                     <span className="inline-flex flex-wrap gap-2">

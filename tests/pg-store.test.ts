@@ -28,7 +28,7 @@ let seeded: State;
 beforeAll(async () => {
   pg = new PGlite();
   await pg.exec(STUB);
-  for (const f of ["0001_schema.sql", "0002_rls.sql", "0003_functions.sql", "0004_storage.sql", "0005_app_support.sql", "0006_classes_prices_roles.sql", "0007_staff_teams.sql", "0008_servant_players.sql", "0009_captain_is_manager.sql", "0010_snapshot_delete.sql", "0011_delete_admin.sql", "0012_grades.sql"]) await pg.exec(sql(`migrations/${f}`));
+  for (const f of ["0001_schema.sql", "0002_rls.sql", "0003_functions.sql", "0004_storage.sql", "0005_app_support.sql", "0006_classes_prices_roles.sql", "0007_staff_teams.sql", "0008_servant_players.sql", "0009_captain_is_manager.sql", "0010_snapshot_delete.sql", "0011_delete_admin.sql", "0012_grades.sql", "0013_staff_grades.sql"]) await pg.exec(sql(`migrations/${f}`));
   db = {
     query: (s, p) => pg.query(s, p as never) as never,
     tx: (fn) => pg.transaction((tx) => fn({ query: (s, p) => tx.query(s, p as never) as never })),
@@ -36,10 +36,10 @@ beforeAll(async () => {
   store = createPgStore(db);
   seeded = withAccountIds(buildDemoState(new Date(), "pw-for-tests"));
   // a servant group and a class-scoped admin must survive the schema round-trip too
-  const grp = { id: crypto.randomUUID(), name: "خدام أ", classIds: [seeded.classes[0].id, seeded.classes[1].id] };
+  const grp = { id: crypto.randomUUID(), name: "خدام أ", classIds: [seeded.classes[0].id, seeded.classes[1].id], gradeIds: [seeded.grades[1].id] };
   seeded.staffTeams.push(grp);
   seeded.children.push({ id: crypto.randomUUID(), code: "S-001", classId: null, isServant: true, displayName: "خادم", avatarPreset: 1, available: true, archived: false, photo: { approvedPath: null, pendingPath: null, rev: 0 }, createdAt: new Date().toISOString() });
-  seeded.accounts.push({ id: crypto.randomUUID(), username: "servant1", passwordHash: "", role: "admin", childIds: [], staffTeamId: grp.id, classIds: [seeded.classes[2].id], disabled: false, createdAt: new Date().toISOString() });
+  seeded.accounts.push({ id: crypto.randomUUID(), username: "servant1", passwordHash: "", role: "admin", childIds: [], staffTeamId: grp.id, classIds: [seeded.classes[2].id], gradeIds: [seeded.grades[0].id], disabled: false, createdAt: new Date().toISOString() });
   await db.tx((q) => persist(q, toRows(emptyState(new Date())) && {}, toRows(seeded)));
 }, 120_000);
 

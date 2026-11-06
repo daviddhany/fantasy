@@ -38,6 +38,8 @@ export function deleteGrade(state: State, ctx: Ctx, gradeId: string) {
   if (state.classes.some((c) => c.gradeId === gradeId)) throw new DomainError("grade_not_empty", "السنة فيها فصول. انقلها لسنة تانية أو امسحها الأول.");
   if (state.grades.length <= 1) throw new DomainError("grade_last", "لازم تفضل سنة واحدة على الأقل.");
   state.grades = state.grades.filter((x) => x.id !== gradeId);
+  for (const t of state.staffTeams) t.gradeIds = (t.gradeIds ?? []).filter((id) => id !== gradeId);
+  for (const a of state.accounts) a.gradeIds = (a.gradeIds ?? []).filter((id) => id !== gradeId);
   audit(state, ctx, "grade.delete", "grade", gradeId, { name: g.name });
 }
 
@@ -106,17 +108,23 @@ const knownClasses = (state: State, ids: string[]) => {
   return uniq;
 };
 
-export function createStaffTeam(state: State, ctx: Ctx, p: { name: string; classIds: string[] }): StaffTeam {
+const knownGrades = (state: State, ids: string[] | undefined) => {
+  const uniq = [...new Set(ids ?? [])];
+  if (uniq.some((id) => !state.grades.some((g) => g.id === id))) throw new DomainError("grade_not_found", "السنة دي مش موجودة.");
+  return uniq;
+};
+
+export function createStaffTeam(state: State, ctx: Ctx, p: { name: string; classIds: string[]; gradeIds?: string[] }): StaffTeam {
   const name = p.name.trim();
   if (name.length < 2 || name.length > 40) throw new DomainError("team_name", "اسم مجموعة الخدام لازم يكون من 2 لـ 40 حرف.");
   if (state.staffTeams.some((g) => g.name === name)) throw new DomainError("staff_team_taken", "اسم المجموعة ده مستخدم.");
-  const g: StaffTeam = { id: uid("staff"), name, classIds: knownClasses(state, p.classIds) };
+  const g: StaffTeam = { id: uid("staff"), name, classIds: knownClasses(state, p.classIds), gradeIds: knownGrades(state, p.gradeIds) };
   state.staffTeams.push(g);
   audit(state, ctx, "staff_team.create", "staff_team", g.id, { name, classes: g.classIds.length });
   return g;
 }
 
-export function updateStaffTeam(state: State, ctx: Ctx, p: { teamId: string; name?: string; classIds?: string[] }) {
+export function updateStaffTeam(state: State, ctx: Ctx, p: { teamId: string; name?: string; classIds?: string[]; gradeIds?: string[] }) {
   const g = state.staffTeams.find((x) => x.id === p.teamId);
   if (!g) throw new DomainError("staff_team_not_found", "المجموعة دي مش موجودة.");
   if (p.name !== undefined) {
@@ -126,6 +134,7 @@ export function updateStaffTeam(state: State, ctx: Ctx, p: { teamId: string; nam
     g.name = name;
   }
   if (p.classIds) g.classIds = knownClasses(state, p.classIds);
+  if (p.gradeIds) g.gradeIds = knownGrades(state, p.gradeIds);
   audit(state, ctx, "staff_team.update", "staff_team", g.id, { name: g.name, classes: g.classIds.length });
 }
 
@@ -138,12 +147,13 @@ export function deleteStaffTeam(state: State, ctx: Ctx, teamId: string) {
 }
 
 /** Puts an admin in a group and/or makes them responsible for classes. Empty = all classes. */
-export function setAdminAssignment(state: State, ctx: Ctx, p: { accountId: string; staffTeamId: string | null; classIds: string[] }) {
+export function setAdminAssignment(state: State, ctx: Ctx, p: { accountId: string; staffTeamId: string | null; classIds: string[]; gradeIds?: string[] }) {
   const a = state.accounts.find((x) => x.id === p.accountId);
   if (!a || a.role !== "admin") throw new DomainError("forbidden", "مش ممكن تعدّل الحساب ده.");
   if (p.staffTeamId && !state.staffTeams.some((g) => g.id === p.staffTeamId)) throw new DomainError("staff_team_not_found", "المجموعة دي مش موجودة.");
   a.staffTeamId = p.staffTeamId;
   a.classIds = knownClasses(state, p.classIds);
+  a.gradeIds = knownGrades(state, p.gradeIds);
   audit(state, ctx, "admin.assign", "account", a.id, { team: p.staffTeamId, classes: a.classIds.length });
 }
 

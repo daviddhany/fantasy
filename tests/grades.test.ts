@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   DomainError,
+  adminScope,
+  canAdminChild,
+  createStaffTeam,
+  isFullAdmin,
+  setAdminAssignment,
+  type Account,
   addClass,
   addGrade,
   analyseSquadChange,
@@ -125,5 +131,29 @@ describe("grades: sana 5 and sana 6 never see each other", () => {
     expect(resolveGrade(st, "6")).toBe(w.g6.id);
     expect(resolveGrade(st, "سنة خامسة")).toBe(w.g5.id);
     expect(resolveGrade(st, "99")).toBeNull();
+  });
+
+  it("servants of grade 5 see grade 5 only, servants of grade 6 see grade 6 only (also for classes added later)", () => {
+    const w = setup();
+    const acct = (name: string): Account => ({ id: name, username: name, passwordHash: "", role: "admin", childIds: [], staffTeamId: null, classIds: [], gradeIds: [], disabled: false, createdAt: "2026-10-01T00:00:00Z" });
+    const s5 = acct("servant5");
+    const s6 = acct("servant6");
+    const both = acct("servant-both");
+    w.s.accounts.push(s5, s6, both);
+    setAdminAssignment(w.s, w.admin, { accountId: s5.id, staffTeamId: null, classIds: [], gradeIds: [w.g5.id] });
+    const g = createStaffTeam(w.s, w.admin, { name: "خدام سادسة", classIds: [], gradeIds: [w.g6.id] });
+    setAdminAssignment(w.s, w.admin, { accountId: s6.id, staffTeamId: g.id, classIds: [], gradeIds: [] });
+    expect(isFullAdmin(w.s, s5)).toBe(false);
+    expect(canAdminChild(w.s, s5, w.kids[0].id)).toBe(true);
+    expect(canAdminChild(w.s, s5, w.kids6[0].id)).toBe(false);
+    expect(canAdminChild(w.s, s6, w.kids6[0].id)).toBe(true);
+    expect(canAdminChild(w.s, s6, w.kids[0].id)).toBe(false);
+    // a class added to grade 6 later is covered automatically
+    const later = addClass(w.s, w.admin, { name: "فصل جديد", gradeId: w.g6.id });
+    expect(adminScope(w.s, s6)!.has(later.id)).toBe(true);
+    expect(adminScope(w.s, s5)!.has(later.id)).toBe(false);
+    // no assignment at all = every grade
+    expect(adminScope(w.s, both)).toBeNull();
+    expect(code(() => setAdminAssignment(w.s, w.admin, { accountId: s5.id, staffTeamId: null, classIds: [], gradeIds: ["nope"] }))).toBe("grade_not_found");
   });
 });

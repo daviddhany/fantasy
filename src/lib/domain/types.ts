@@ -110,6 +110,8 @@ export interface StaffTeam {
   id: string;
   name: string;
   classIds: string[];
+  /** whole school years: every class of these grades (including classes added later) */
+  gradeIds?: string[];
 }
 
 export interface Account {
@@ -123,6 +125,8 @@ export interface Account {
   staffTeamId: string | null;
   /** servants only: classes they are responsible for directly (added to their group's classes). Empty + no group = all classes. */
   classIds: string[];
+  /** servants only: whole school years they are responsible for (every class of the grade) */
+  gradeIds?: string[];
   disabled: boolean;
   createdAt: string;
 }

@@ -21,7 +21,7 @@ const usernameSchema = z
   .toLowerCase()
   .regex(/^[a-z0-9_.@-]{3,60}$/, "اسم المستخدم حروف إنجليزي صغيرة وأرقام فقط (3 لـ 60)");
 
-export async function createAdminAction(input: { username: string; password?: string; staffTeamId?: string | null; classIds?: string[] }) {
+export async function createAdminAction(input: { username: string; password?: string; staffTeamId?: string | null; classIds?: string[]; gradeIds?: string[] }) {
   return guard(async () => {
     const v = await requireSuperAdmin();
     const username = usernameSchema.parse(input.username);
@@ -32,7 +32,7 @@ export async function createAdminAction(input: { username: string; password?: st
       await store.mutate(v.account.id, (s, ctx) => {
         if (s.accounts.some((a) => a.username === username)) throw new DomainError("username_taken", "اسم المستخدم ده مستخدم، اختار اسم تاني.");
         s.accounts.push({ id, username, passwordHash, role: "admin", childIds: [], staffTeamId: null, classIds: [], disabled: false, createdAt: ctx.now.toISOString() });
-        setAdminAssignment(s, ctx, { accountId: id, staffTeamId: input.staffTeamId ?? null, classIds: input.classIds ?? [] });
+        setAdminAssignment(s, ctx, { accountId: id, staffTeamId: input.staffTeamId ?? null, classIds: input.classIds ?? [], gradeIds: input.gradeIds ?? [] });
         audit(s, ctx, "admin.create", "account", id, { username });
       });
     } catch (e) {
@@ -106,7 +106,7 @@ void isAdmin;
 
 // ------------------------------------------------------------------ servant groups and class responsibility (super admin)
 
-export async function createStaffTeamAction(input: { name: string; classIds: string[] }) {
+export async function createStaffTeamAction(input: { name: string; classIds: string[]; gradeIds?: string[] }) {
   return guard(async () => {
     const v = await requireSuperAdmin();
     await store.mutate(v.account.id, (s, ctx) => createStaffTeam(s, ctx, input));
@@ -115,7 +115,7 @@ export async function createStaffTeamAction(input: { name: string; classIds: str
   });
 }
 
-export async function updateStaffTeamAction(input: { teamId: string; name?: string; classIds?: string[] }) {
+export async function updateStaffTeamAction(input: { teamId: string; name?: string; classIds?: string[]; gradeIds?: string[] }) {
   return guard(async () => {
     const v = await requireSuperAdmin();
     await store.mutate(v.account.id, (s, ctx) => updateStaffTeam(s, ctx, input));
@@ -134,7 +134,7 @@ export async function deleteStaffTeamAction(teamId: string) {
 }
 
 /** Puts an admin in a group and/or makes them responsible for classes. Empty = all classes. */
-export async function assignAdminAction(input: { accountId: string; staffTeamId: string | null; classIds: string[] }) {
+export async function assignAdminAction(input: { accountId: string; staffTeamId: string | null; classIds: string[]; gradeIds?: string[] }) {
   return guard(async () => {
     const v = await requireSuperAdmin();
     await store.mutate(v.account.id, (s, ctx) => setAdminAssignment(s, ctx, input));
