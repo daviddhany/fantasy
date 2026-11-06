@@ -12,6 +12,7 @@ import {
   workingSquad,
 } from "./helpers";
 import { CHIP_NAMES_AR } from "./settings";
+import { gradeIdOfChild } from "./staff";
 import { deductionFor, isTransferExempt, planTransfers, squadIds, validateSquad, type TransferPlan } from "./squad";
 import { playerPrices } from "./pricing";
 import type { ChipType, Ctx, FantasyTeam, Round, SquadState, State } from "./types";
@@ -104,6 +105,7 @@ export function analyseSquadChange(state: State, ctx: Ctx, teamId: string, next:
     players,
     managerChildId: team.managerChildId,
     managerClassId: players.get(team.managerChildId)?.classId ?? null,
+    gradeOf: (id) => gradeIdOfChild(state, id),
     remainingAfter: plan.remainingBudget,
     previousIds: new Set(prev),
   });

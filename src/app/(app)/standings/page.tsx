@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Crown, Medal } from "lucide-react";
 import { TeamBadge } from "@/components/team-badge";
 import { requireManager } from "@/lib/auth/session";
+import { gradeIdOfChild } from "@/lib/domain";
 import { publishedRounds, standingsRows } from "@/lib/views";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 const PODIUM = ["from-gold-300 to-gold-500 text-onaccent", "from-slate-200 to-slate-400 text-onaccent", "from-orange-300 to-orange-600 text-onaccent"];
 
-export default async function Standings({ searchParams }: { searchParams: Promise<{ round?: string; board?: string }> }) {
+export default async function Standings({ searchParams }: { searchParams: Promise<{ round?: string; board?: string; grade?: string }> }) {
   const t = await getT();
   const v = await requireManager();
   const sp = await searchParams;
@@ -22,7 +23,11 @@ export default async function Standings({ searchParams }: { searchParams: Promis
   const myClass = v.state.children.find((c) => c.id === v.activeChildId)?.classId ?? null;
   // classes are an internal grouping: kids never see them. With class leagues on, they just see their own league.
   const filter = v.state.season.classLeagues && !servants ? myClass : null;
-  const { rows, provisional, latestRound } = standingsRows(v.state, v.team?.id ?? null, filter, only, servants);
+  // each school year has its own table: a child only ever sees their own year. Servants can pick a year.
+  const isKid = !!me && !me.isServant;
+  const grade = isKid ? gradeIdOfChild(v.state, me!.id) : v.state.grades.find((g) => g.id === sp.grade)?.id ?? v.state.grades[0]?.id ?? null;
+  const gradeQs = !isKid && !servants && grade ? `&grade=${grade}` : "";
+  const { rows, provisional, latestRound } = standingsRows(v.state, v.team?.id ?? null, filter, only, servants, servants ? null : grade);
   return (
     <div className="space-y-4">
       <div>
@@ -39,10 +44,19 @@ export default async function Standings({ searchParams }: { searchParams: Promis
           </Link>
         ))}
       </nav>
+      {!isKid && !servants && v.state.grades.length > 1 && (
+        <nav aria-label={t("السنة")} className="flex gap-2">
+          {v.state.grades.map((g) => (
+            <Link key={g.id} href={`/standings?board=kids&grade=${g.id}${only ? `&round=${only}` : ""}`} className={cn("pill !min-h-11 flex-1 justify-center !px-4", g.id === grade ? "bg-gold-400 text-onaccent" : "bg-white/10")}>
+              {t.data(g.name)}
+            </Link>
+          ))}
+        </nav>
+      )}
       {scored.length > 0 && (
         <nav aria-label={t("الجولات")} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
           {[{ id: "", name: t("الموسم كله") }, ...scored.map((r) => ({ id: r.id, name: t.data(r.name) }))].map((k) => (
-            <Link key={k.id || "all"} href={`/standings?board=${servants ? "servants" : "kids"}${k.id ? `&round=${k.id}` : ""}`} className={cn("pill shrink-0 !min-h-11 !px-4", (only ?? "") === k.id ? "bg-gold-400 text-onaccent" : "bg-white/10")}>
+            <Link key={k.id || "all"} href={`/standings?board=${servants ? "servants" : "kids"}${gradeQs}${k.id ? `&round=${k.id}` : ""}`} className={cn("pill shrink-0 !min-h-11 !px-4", (only ?? "") === k.id ? "bg-gold-400 text-onaccent" : "bg-white/10")}>
               {k.name}
             </Link>
           ))}

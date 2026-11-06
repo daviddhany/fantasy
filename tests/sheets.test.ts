@@ -161,6 +161,18 @@ describe("children import with random passwords", () => {
     expect((await store.load()).classes.filter((k) => k.name === "Pope kirolous")).toHaveLength(1);
   });
 
+  it("a grade column puts a new class in the right school year", async () => {
+    const rep = await importFromTables(deps, null, {
+      children: [["الاسم", "الفصل", "السنة"], ["مينا", "اسرة ستة", "6"], ["مارك", "اسرة خمسة", "5"], ["بولا", "اسرة ستة", "6"]],
+    });
+    expect(rep.children).toMatchObject({ created: 3, errors: [] });
+    const s = await store.load();
+    const g6 = s.grades.find((g) => g.level === 6)!;
+    const g5 = s.grades.find((g) => g.level === 5)!;
+    expect(s.classes.find((k) => k.name === "اسرة ستة")!.gradeId).toBe(g6.id);
+    expect(s.classes.find((k) => k.name === "اسرة خمسة")!.gradeId).toBe(g5.id);
+  });
+
   it("parses Arabic and English headers and ignores blank lines", () => {
     const p = parseChildrenTable([["Name", "Class", "Code", "Password"], ["مينا", "A", "", ""], ["", "", "", ""], ["مارك", "B", "B-001", "secret-pass"]]);
     expect(p.rows).toEqual([

@@ -1,5 +1,7 @@
 import {
   CHIP_NAMES_AR,
+  canViewChild,
+  gradeIdOfChild,
   chipAvailability,
   currentRound,
   currentTemplate,
@@ -134,12 +136,12 @@ export const roundInfo = (state: State, r: Round, now: Date): RoundInfo => ({
 
 /** `classId`: only teams whose manager is in that class (null = everyone). */
 /** `servants`: the servants' own table instead of the children's. */
-export function standingsRows(state: State, mineTeamId: string | null, classId: string | null = null, onlyRoundId: string | null = null, servants = false) {
+export function standingsRows(state: State, mineTeamId: string | null, classId: string | null = null, onlyRoundId: string | null = null, servants = false, gradeId: string | null = null) {
   const totals = seasonTotals(state);
   const latest = onlyRoundId ? publishedRounds(state).find((r) => r.id === onlyRoundId) ?? latestScoredRound(state) : latestScoredRound(state);
   const children = new Map(state.children.map((c) => [c.id, c]));
   const rows = state.teams
-    .filter((t) => !t.archived && !!children.get(t.managerChildId)?.isServant === servants && (!classId || children.get(t.managerChildId)?.classId === classId))
+    .filter((t) => !t.archived && !!children.get(t.managerChildId)?.isServant === servants && (!classId || children.get(t.managerChildId)?.classId === classId) && (!gradeId || gradeIdOfChild(state, t.managerChildId) === gradeId))
     .map((t) => ({
       id: t.id,
       name: t.name,
@@ -158,7 +160,7 @@ export function dashboardVM(state: State, viewer: Viewer, now: Date) {
   const team = state.teams.find((t) => t.managerChildId === viewer.activeChildId && !t.archived) ?? null;
   const round = currentRound(state, now);
   const myClass = state.season.classLeagues ? child?.classId ?? null : null;
-  const { rows, provisional } = standingsRows(state, team?.id ?? null, myClass, null, !!child?.isServant);
+  const { rows, provisional } = standingsRows(state, team?.id ?? null, myClass, null, !!child?.isServant, child && !child.isServant ? gradeIdOfChild(state, child.id) : null);
   const mine = rows.find((r) => r.row.mine);
   const latest = latestScoredRound(state);
   const chip = team && round ? activeChip(state, team.id, round.id)?.chip ?? null : null;
@@ -244,7 +246,7 @@ export function teamVM(state: State, viewer: Viewer, teamId: string, now: Date) 
     card: sharedCard(state),
     scoredRoundName: latestScoredRound(state)?.name ?? null,
     // children pick children, servants pick servants: only the manager's own group is on the market
-    players: Object.fromEntries(Object.entries(allCards(state, viewer)).filter(([id]) => !!state.children.find((c) => c.id === id)?.isServant === managerIsServant)),
+    players: Object.fromEntries(Object.entries(allCards(state, viewer)).filter(([id]) => !!state.children.find((c) => c.id === id)?.isServant === managerIsServant && gradeIdOfChild(state, id) === gradeIdOfChild(state, team.managerChildId))),
   };
 }
 
@@ -254,6 +256,7 @@ export function historyVM(state: State, viewer: Viewer, teamId: string, roundId:
   const team = state.teams.find((t) => t.id === teamId);
   if (!round || !team) return null;
   if (round.status !== "locked" && round.status !== "finalized") return null; // never expose pending selections
+  if (!canViewChild(state, viewer, team.managerChildId)) return null; // another grade's team does not exist for you
   const snap = state.snapshots.find((s) => s.roundId === roundId && s.teamId === teamId);
   const res = state.teamResults.find((r) => r.roundId === roundId && r.teamId === teamId);
   if (!snap) return null;

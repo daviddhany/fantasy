@@ -26,7 +26,7 @@ async function load(): Promise<State> {
   try {
     const s = JSON.parse(await readFile(FILE, "utf8")) as State;
     // a file written by an older version (before classes / servant groups) is test data only: rebuild it
-    if (!Array.isArray(s.classes) || !Array.isArray(s.staffTeams) || s.season.captainIsManager === undefined || s.children.some((c) => c.isServant === undefined)) throw Object.assign(new Error("stale test data"), { code: "ENOENT" });
+    if (!Array.isArray(s.grades) || !Array.isArray(s.classes) || !Array.isArray(s.staffTeams) || s.season.captainIsManager === undefined || s.children.some((c) => c.isServant === undefined)) throw Object.assign(new Error("stale test data"), { code: "ENOENT" });
     return s;
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;

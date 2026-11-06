@@ -1,4 +1,4 @@
-import { visiblePhotoPath } from "@/lib/domain";
+import { canViewChild, visiblePhotoPath } from "@/lib/domain";
 import { getViewer } from "@/lib/auth/session";
 import { getPhoto } from "@/lib/photos/storage";
 
@@ -11,7 +11,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ childId: strin
   const v = await getViewer();
   if (!v) return new Response("Unauthorized", { status: 401 });
   const child = v.state.children.find((c) => c.id === childId && !c.archived);
-  if (!child) return new Response("Not found", { status: 404 });
+  if (!child || !canViewChild(v.state, v, child.id)) return new Response("Not found", { status: 404 }); // another grade's kids do not exist for you
   const path = visiblePhotoPath(child, { isAdmin: v.isAdmin, ownsChild: v.account.childIds.includes(child.id) });
   if (!path) return new Response("Not found", { status: 404 });
   const bytes = await getPhoto(path);

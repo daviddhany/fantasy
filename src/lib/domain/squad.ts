@@ -12,6 +12,8 @@ export interface LineupContext {
   managerClassId: string | null;
   /** credits left after this squad is bought (negative = over budget) */
   remainingAfter: number;
+  /** the grade of a player (null for servants and children without a class); children only pick their own grade */
+  gradeOf?: (id: string) => string | null;
   /** ids already in the squad being edited (not "newly purchased") */
   previousIds: Set<string>;
 }
@@ -39,6 +41,7 @@ export function validateSquad(sq: SquadState, ctx: LineupContext): Issue[] {
     // children pick children, servants pick servants
     if (isNew && p.isServant !== managerIsServant) out.push(issue("other_group", managerIsServant ? "الخدام يختاروا خدام بس." : "الأولاد يختاروا أولاد بس."));
     if (isNew && !p.available && !(s.captainIsManager && id === ctx.managerChildId)) out.push(issue("inactive_player", `${p.displayName} مش متاح للشراء دلوقتي.`));
+    if (isNew && ctx.gradeOf && ctx.gradeOf(id) !== ctx.gradeOf(ctx.managerChildId)) out.push(issue("other_grade", "اللاعب ده في سنة تانية."));
     if (isNew && s.classLeagues && ctx.managerClassId && p.classId !== ctx.managerClassId) out.push(issue("other_class", "اللاعب ده في فصل تاني."));
     if (isNew && !s.allowSelfSelect && !s.captainIsManager && id === ctx.managerChildId)
       out.push(issue("self_select", "مش مسموح تختار نفسك في فريقك."));

@@ -132,4 +132,13 @@ export const EN_ENGINE: Record<string, string> = {
   "الأولاد يختاروا أولاد بس.": "Children can only pick children.",
   "لازم تكون إنت من الأساسيين وإنت القائد.": "You must be in the starting five, as the captain.",
   "صاحب الفريق هو اللي لازم يكون القائد (C).": "The team owner must be the captain (C).",
+  "اللاعب ده في سنة تانية.": "This player is in another grade.",
+  "اسم السنة لازم يكون من 2 لـ 30 حرف.": "The grade name must be 2 to 30 characters.",
+  "رقم السنة من 1 لـ 12.": "The grade number is from 1 to 12.",
+  "اسم السنة ده مستخدم.": "This grade name is already used.",
+  "رقم السنة ده مستخدم.": "This grade number is already used.",
+  "السنة دي مش موجودة.": "This grade doesn't exist.",
+  "السنة فيها فصول. انقلها لسنة تانية أو امسحها الأول.": "The grade has classes. Move or delete them first.",
+  "لازم تفضل سنة واحدة على الأقل.": "At least one grade must remain.",
+  "فيه فرق شغالة في الفصل ده. صفّر المسابقة الأول قبل ما تنقله لسنة تانية.": "There are active teams in this class. Reset the competition before moving it to another grade.",
 };

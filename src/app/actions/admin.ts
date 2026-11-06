@@ -19,6 +19,10 @@ import {
   finalizeRound,
   generateOccurrences,
   addClass,
+  addGrade,
+  renameGrade,
+  deleteGrade,
+  setClassGrade,
   deleteClass,
   renameClass,
   resetCompetition,
@@ -401,9 +405,9 @@ export async function generateRoundsAction(input: z.input<typeof seriesSchema>) 
   });
 }
 
-export async function addClassAction(name: string) {
+export async function addClassAction(name: string, gradeId?: string | null) {
   return fullAdmin(async (v) => {
-    await store.mutate(v.account.id, (st, ctx) => addClass(st, ctx, { name }));
+    await store.mutate(v.account.id, (st, ctx) => addClass(st, ctx, { name, gradeId }));
     return true;
   });
 }
@@ -435,5 +439,36 @@ export async function deleteChildrenAction(childIds: string[]) {
     await deletePhotos(r.photoPaths);
     revalidatePath("/", "layout");
     return { deleted: r.deleted.length, blocked: r.blocked.map((b) => ({ name: b.name, reason: b.reason })) };
+  });
+}
+
+// ------------------------------------------------------------------ grades (school years)
+
+export async function addGradeAction(input: { name: string; level: number }) {
+  return fullAdmin(async (v) => {
+    await store.mutate(v.account.id, (st, ctx) => addGrade(st, ctx, input));
+    return true;
+  });
+}
+
+export async function renameGradeAction(gradeId: string, name: string) {
+  return fullAdmin(async (v) => {
+    await store.mutate(v.account.id, (st, ctx) => renameGrade(st, ctx, gradeId, name));
+    return true;
+  });
+}
+
+export async function deleteGradeAction(gradeId: string) {
+  return fullAdmin(async (v) => {
+    await store.mutate(v.account.id, (st, ctx) => deleteGrade(st, ctx, gradeId));
+    return true;
+  });
+}
+
+export async function setClassGradeAction(classId: string, gradeId: string) {
+  return fullAdmin(async (v) => {
+    await store.mutate(v.account.id, (st, ctx) => setClassGrade(st, ctx, classId, gradeId));
+    revalidatePath("/", "layout");
+    return true;
   });
 }

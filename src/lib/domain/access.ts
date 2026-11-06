@@ -52,3 +52,19 @@ export function canManageChildIn(state: State, a: Account | null | undefined, ch
   if (!a || a.disabled) return false;
   return a.role === "guardian" ? a.childIds.includes(childId) : canAdminChild(state, a, childId);
 }
+
+/**
+ * Visibility between players (their cards, teams, squads, photos). Children of one grade see each other; a grade never
+ * sees another grade. Servants are visible to everyone and servants see everybody. Admins see all.
+ */
+export function canViewChild(state: State, viewer: { isAdmin: boolean; activeChildId: string | null }, childId: string): boolean {
+  if (viewer.isAdmin) return true;
+  if (!viewer.activeChildId) return false;
+  if (viewer.activeChildId === childId) return true;
+  const me = state.children.find((c) => c.id === viewer.activeChildId);
+  const target = state.children.find((c) => c.id === childId);
+  if (!me || !target) return false;
+  if (me.isServant || target.isServant) return true;
+  const grade = (classId: string | null) => state.classes.find((k) => k.id === classId)?.gradeId ?? null;
+  return grade(me.classId) === grade(target.classId);
+}

@@ -5,6 +5,7 @@ import {
   audit,
   planChildrenImport,
   resolveClass,
+  resolveGrade,
   syncAttendance,
   usernameForCode,
   type Ctx,
@@ -49,6 +50,8 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
     if (parsed.rows.length) {
       let s0 = await deps.read();
       // a class name that does not exist yet is created (a typo makes a new class: the report says so)
+      const gradeOfClass = new Map<string, string | undefined>();
+      for (const r of parsed.rows) if (!gradeOfClass.get(r.classText.trim())) gradeOfClass.set(r.classText.trim(), r.gradeText);
       const unknown = [...new Set(parsed.rows.map((r) => r.classText.trim()).filter((t) => t && !resolveClass(s0, t) && t.length >= 2 && t.length <= 30))];
       if (unknown.length) {
         const made: string[] = [];
@@ -56,7 +59,7 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
           for (const name of unknown) {
             if (resolveClass(s, name)) continue;
             try {
-              addClass(s, ctx, { name });
+              addClass(s, ctx, { name, gradeId: resolveGrade(s, gradeOfClass.get(name) ?? "") });
               made.push(name);
             } catch {
               /* too many classes: the rows of that class are reported as errors below */

@@ -490,6 +490,8 @@ export function resolveClass(state: State, text: string): string | null {
 export interface ImportRow {
   name: string;
   classText: string;
+  /** optional "year" column (5 / 6 / the grade name): decides the grade of a class that does not exist yet */
+  gradeText?: string;
   code?: string;
 }
 export interface ImportPlanItem {

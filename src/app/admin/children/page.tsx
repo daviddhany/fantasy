@@ -18,6 +18,7 @@ export default async function ChildrenPage() {
       id: c.id,
       code: c.code,
       classId: c.classId,
+      gradeId: c.isServant ? null : s.classes.find((k) => k.id === c.classId)?.gradeId ?? null,
       isServant: c.isServant,
       name: c.displayName,
       available: c.available,
@@ -31,7 +32,7 @@ export default async function ChildrenPage() {
   return (
     <>
       <p className="text-sm text-white/70">{t("الدخول بدعوة فقط: اعمل كود لكل طفل، والطفل أو ولي الأمر يفعّل حسابه باسم مستخدم وكلمة سر (مش محتاج إيميل). كل حساب مربوط بطفل واحد بس ومينفعش يتحوّل لحد تاني.")}</p>
-      <ChildrenClient rows={rows} classes={s.classes.filter((k) => mine(k.id)).map((k) => ({ id: k.id, name: k.name, kids: s.children.filter((c) => c.classId === k.id).length }))} canEditClasses={scope === null} />
+      <ChildrenClient rows={rows} grades={s.grades.map((g) => ({ id: g.id, name: g.name, level: g.level }))} classes={s.classes.filter((k) => mine(k.id)).map((k) => ({ id: k.id, name: k.name, gradeId: k.gradeId, kids: s.children.filter((c) => c.classId === k.id).length }))} canEditClasses={scope === null} />
     </>
   );
 }

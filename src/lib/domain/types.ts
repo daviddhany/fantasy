@@ -63,9 +63,19 @@ export interface SeasonSettings {
 }
 
 /** A class (الفصل) the kids are split into. */
+/** A school year (سنة خامسة / سادسة). Children of one grade see each other; grades never see one another. */
+export interface Grade {
+  id: string;
+  name: string;
+  /** the number children know it by (5, 6): used by the Excel import */
+  level: number;
+  position: number;
+}
+
 export interface ClassGroup {
   id: string;
   name: string;
+  gradeId: string;
   /** single letter used in codes: A-001 */
   letter: string;
   position: number;
@@ -315,6 +325,7 @@ export interface State {
   league: { id: string; name: string };
   season: SeasonSettings;
   cardTemplates: CardTemplate[];
+  grades: Grade[];
   classes: ClassGroup[];
   staffTeams: StaffTeam[];
   children: Child[];

@@ -6,12 +6,17 @@ import type { Ctx, State } from "./types";
 /** A brand-new, empty league: one season with default settings and the shared card template. */
 export function emptyState(now: Date, opts: { leagueName?: string; leagueId?: string; seasonId?: string } = {}): State {
   const season = defaultSeason(opts.seasonId ?? randomUUID());
+  const grades = [
+    { id: randomUUID(), name: "سنة خامسة", level: 5, position: 1 },
+    { id: randomUUID(), name: "سنة سادسة", level: 6, position: 2 },
+  ];
   return {
     schemaVersion: 1,
     league: { id: opts.leagueId ?? randomUUID(), name: opts.leagueName ?? "دوري الأبطال" },
     season,
     cardTemplates: [{ ...DEFAULT_TEMPLATE, createdAt: now.toISOString() }],
-    classes: ["الفصل الأول", "الفصل الثاني", "الفصل الثالث"].map((name, i) => ({ id: randomUUID(), name, letter: "ABC"[i], position: i + 1 })),
+    grades,
+    classes: ["الفصل الأول", "الفصل الثاني", "الفصل الثالث"].map((name, i) => ({ id: randomUUID(), name, gradeId: grades[0].id, letter: "ABC"[i], position: i + 1 })),
     staffTeams: [],
     children: [],
     accounts: [],

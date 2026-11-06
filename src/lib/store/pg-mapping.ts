@@ -17,6 +17,7 @@ export interface TableDef {
 /** Parents first. Deletes run in reverse order, inserts in this order. */
 export const TABLES: TableDef[] = [
   { name: "leagues", pk: ["id"] },
+  { name: "grades", pk: ["id"] },
   { name: "classes", pk: ["id"] },
   { name: "staff_teams", pk: ["id"] },
   { name: "staff_team_classes", pk: ["team_id", "class_id"] },
@@ -111,7 +112,8 @@ export function toRows(s: State): Rows {
     r.staff_teams.push({ id: g.id, league_id: L, name: g.name });
     for (const k of g.classIds) r.staff_team_classes.push({ team_id: g.id, class_id: k });
   }
-  for (const k of s.classes) r.classes.push({ id: k.id, league_id: L, name: k.name, letter: k.letter, position: k.position });
+  for (const g of s.grades) r.grades.push({ id: g.id, league_id: L, name: g.name, level: g.level, position: g.position });
+  for (const k of s.classes) r.classes.push({ id: k.id, league_id: L, grade_id: k.gradeId, name: k.name, letter: k.letter, position: k.position });
   for (const t of s.cardTemplates)
     r.season_card_templates.push({ season_id: S.id, version: t.version, overall: t.overall, pac: t.stats.pac, sho: t.stats.sho, pas: t.stats.pas, dri: t.stats.dri, def: t.stats.def, phy: t.stats.phy, frame: t.frame, created_at: t.createdAt });
   for (const c of s.children) {
@@ -227,7 +229,8 @@ export function fromRows(r: Rows): State {
       sheetId: (season.sheet_id as string) ?? null,
       sheetSyncedAt: season.sheet_synced_at ? iso(season.sheet_synced_at) : null,
     },
-    classes: r.classes.filter((k) => k.league_id === league.id).sort((a, b) => (a.position as number) - (b.position as number)).map((k) => ({ id: k.id as string, name: k.name as string, letter: k.letter as string, position: k.position as number })),
+    grades: r.grades.filter((g) => g.league_id === league.id).sort((a, b) => (a.position as number) - (b.position as number)).map((g) => ({ id: g.id as string, name: g.name as string, level: g.level as number, position: g.position as number })),
+    classes: r.classes.filter((k) => k.league_id === league.id).sort((a, b) => (a.position as number) - (b.position as number)).map((k) => ({ id: k.id as string, name: k.name as string, gradeId: k.grade_id as string, letter: k.letter as string, position: k.position as number })),
     cardTemplates: r.season_card_templates
       .filter((t) => t.season_id === sid)
       .sort((a, b) => (a.version as number) - (b.version as number))

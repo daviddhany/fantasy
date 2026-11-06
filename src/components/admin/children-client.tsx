@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import * as React from "react";
-import { addChildAction, addClassAction, createInviteAction, deleteClassAction, deleteChildrenAction, editChildAction, renameClassAction, setAccountDisabledAction } from "@/app/actions/admin";
+import { addChildAction, addClassAction, createInviteAction, deleteClassAction, addGradeAction, deleteChildrenAction, deleteGradeAction, editChildAction, renameClassAction, renameGradeAction, setClassGradeAction, setAccountDisabledAction } from "@/app/actions/admin";
 import { resetPasswordAction } from "@/app/actions/people";
 import { CredentialsModal, type Credentials } from "@/components/admin/credentials-modal";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ export interface ChildRow {
   code: string;
   name: string;
   classId: string | null;
+  gradeId?: string | null;
   isServant: boolean;
   available: boolean;
   archived: boolean;
@@ -25,13 +26,48 @@ export interface ChildRow {
   account: { id: string; username: string; disabled: boolean } | null;
   inviteLive: boolean;
 }
+export interface GradeOpt {
+  id: string;
+  name: string;
+  level: number;
+}
 export interface ClassOpt {
   id: string;
   name: string;
+  gradeId?: string;
   kids?: number;
 }
 
-function ClassRename({ k, canEdit }: { k: ClassOpt; canEdit: boolean }) {
+function GradeRow({ g, canEdit, grades }: { g: GradeOpt; canEdit: boolean; grades: GradeOpt[] }) {
+  const t = useT();
+  const act = useAction();
+  const [name, setName] = React.useState(t.data(g.name));
+  return (
+    <form
+      className="flex flex-wrap items-end gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        act.run(() => renameGradeAction(g.id, name));
+      }}
+    >
+      <div className="min-w-40 flex-1">
+        <Label htmlFor={`grade-${g.id}`}>{t("اسم السنة")}</Label>
+        <Input id={`grade-${g.id}`} value={name} onChange={(e) => setName(e.target.value)} maxLength={30} disabled={!canEdit} />
+      </div>
+      <Button size="sm" variant="secondary" type="submit" disabled={!canEdit || act.pending || name.trim() === t.data(g.name)}>
+        {t("حفظ")}
+      </Button>
+      {canEdit && grades.length > 1 && (
+        <ActionButton size="sm" variant="ghost" confirmText={t("مسح السنة {name}؟", { name: t.data(g.name) })} action={() => deleteGradeAction(g.id)}>
+          {t("مسح")}
+        </ActionButton>
+      )}
+      <ErrorLine error={act.error} />
+    </form>
+  );
+}
+
+function ClassRename({ k, canEdit, grades }: { k: ClassOpt; canEdit: boolean; grades: GradeOpt[] }) {
   const t = useT();
   const act = useAction();
   const [name, setName] = React.useState(t.data(k.name));
@@ -50,6 +86,18 @@ function ClassRename({ k, canEdit }: { k: ClassOpt; canEdit: boolean }) {
       <Button size="sm" variant="secondary" type="submit" disabled={!canEdit || act.pending || name.trim() === t.data(k.name)}>
         {t("حفظ")}
       </Button>
+      {grades.length > 1 && (
+        <div className="w-36">
+          <Label htmlFor={`cg-${k.id}`}>{t("السنة")}</Label>
+          <Select id={`cg-${k.id}`} value={k.gradeId ?? ""} disabled={!canEdit} onChange={(e) => act.run(() => setClassGradeAction(k.id, e.target.value))}>
+            {grades.map((g) => (
+              <option key={g.id} value={g.id}>
+                {t.data(g.name)}
+              </option>
+            ))}
+          </Select>
+        </div>
+      )}
       <span className="pb-3 text-sm text-white/70">{t("{n} طفل", { n: k.kids ?? 0 })}</span>
       {canEdit && (
         <ActionButton size="sm" variant="ghost" disabled={(k.kids ?? 0) > 0} confirmText={t("مسح الفصل {name}؟", { name: t.data(k.name) })} action={() => deleteClassAction(k.id)}>
@@ -61,7 +109,7 @@ function ClassRename({ k, canEdit }: { k: ClassOpt; canEdit: boolean }) {
   );
 }
 
-export function ChildrenClient({ rows, classes, canEditClasses = true }: { rows: ChildRow[]; classes: ClassOpt[]; canEditClasses?: boolean }) {
+export function ChildrenClient({ rows, classes, grades = [], canEditClasses = true }: { rows: ChildRow[]; classes: ClassOpt[]; grades?: GradeOpt[]; canEditClasses?: boolean }) {
   const t = useT();
   const add = useAction();
   const inv = useAction();
@@ -77,6 +125,11 @@ export function ChildrenClient({ rows, classes, canEditClasses = true }: { rows:
   const [picked, setPicked] = React.useState<Set<string>>(new Set());
   const [delMsg, setDelMsg] = React.useState<string | null>(null);
   const [newClass, setNewClass] = React.useState("");
+  const [newClassGrade, setNewClassGrade] = React.useState(grades[0]?.id ?? "");
+  const [fGrade, setFGrade] = React.useState("all");
+  const addGrade = useAction();
+  const [newGrade, setNewGrade] = React.useState("");
+  const [newLevel, setNewLevel] = React.useState(7);
   const [name, setName] = React.useState("");
   const [servant, setServant] = React.useState(false);
   const [classId, setClassId] = React.useState(classes[0]?.id ?? "");
@@ -84,6 +137,7 @@ export function ChildrenClient({ rows, classes, canEditClasses = true }: { rows:
   const [creds, setCreds] = React.useState<Credentials | null>(null);
   const shown = rows.filter((r) => {
     if (q.trim() && !searchKey(`${r.name} ${r.code}`).includes(searchKey(q))) return false;
+    if (fGrade !== "all" && (r.isServant || r.gradeId !== fGrade)) return false;
     if (fClass !== "all" && (fClass === "none" ? !!r.classId || r.isServant : r.classId !== fClass)) return false;
     if (fLogin === "with" && !r.account) return false;
     if (fLogin === "without" && r.account) return false;
@@ -175,6 +229,19 @@ export function ChildrenClient({ rows, classes, canEditClasses = true }: { rows:
               <option value="none">{t("بدون فصل")}</option>
             </Select>
           </div>
+          {grades.length > 1 && (
+            <div>
+              <Label htmlFor="f-grade">{t("السنة")}</Label>
+              <Select id="f-grade" value={fGrade} onChange={(e) => setFGrade(e.target.value)}>
+                <option value="all">{t("كل السنين")}</option>
+                {grades.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {t.data(g.name)}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <div>
             <Label htmlFor="f-login">{t("الدخول")}</Label>
             <Select id="f-login" value={fLogin} onChange={(e) => setFLogin(e.target.value)}>
@@ -314,23 +381,65 @@ export function ChildrenClient({ rows, classes, canEditClasses = true }: { rows:
         </table>
       </div>
 
-      <section className="panel space-y-3" aria-label={t("الفصول")}>
-        <h2 className="text-lg font-black">{t("الفصول")}</h2>
-        {classes.map((k) => (
-          <ClassRename key={k.id} k={k} canEdit={canEditClasses} />
+      <section className="panel space-y-3" aria-label={t("السنوات الدراسية")}>
+        <h2 className="text-lg font-black">{t("السنوات الدراسية")}</h2>
+        <p className="text-sm text-white/70">{t("أولاد السنة الواحدة بيشوفوا بعض في السوق والترتيب، ومبيشوفوش أولاد السنة التانية. كل فصل تابع لسنة.")}</p>
+        {grades.map((g) => (
+          <GradeRow key={g.id} g={g} canEdit={canEditClasses} grades={grades} />
         ))}
         {canEditClasses && (
           <form
             className="flex flex-wrap items-end gap-2 border-t border-white/10 pt-3"
             onSubmit={(e) => {
               e.preventDefault();
-              addCls.run(() => addClassAction(newClass), () => setNewClass(""));
+              addGrade.run(() => addGradeAction({ name: newGrade, level: newLevel }), () => setNewGrade(""));
+            }}
+          >
+            <div className="min-w-40 flex-1">
+              <Label htmlFor="new-grade">{t("سنة جديدة")}</Label>
+              <Input id="new-grade" value={newGrade} onChange={(e) => setNewGrade(e.target.value)} maxLength={30} required />
+            </div>
+            <div className="w-24">
+              <Label htmlFor="new-grade-level">{t("رقمها")}</Label>
+              <Input id="new-grade-level" type="number" min={1} max={12} value={newLevel} onChange={(e) => setNewLevel(Number(e.target.value))} />
+            </div>
+            <Button size="sm" type="submit" disabled={addGrade.pending}>
+              {t("أضف السنة")}
+            </Button>
+            <ErrorLine error={addGrade.error} />
+          </form>
+        )}
+      </section>
+
+      <section className="panel space-y-3" aria-label={t("الفصول")}>
+        <h2 className="text-lg font-black">{t("الفصول")}</h2>
+        {classes.map((k) => (
+          <ClassRename key={k.id} k={k} canEdit={canEditClasses} grades={grades} />
+        ))}
+        {canEditClasses && (
+          <form
+            className="flex flex-wrap items-end gap-2 border-t border-white/10 pt-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addCls.run(() => addClassAction(newClass, newClassGrade || null), () => setNewClass(""));
             }}
           >
             <div className="min-w-40 flex-1">
               <Label htmlFor="new-class">{t("فصل جديد")}</Label>
               <Input id="new-class" value={newClass} onChange={(e) => setNewClass(e.target.value)} maxLength={30} placeholder={t("مثلاً: فصل مارجرجس")} required />
             </div>
+            {grades.length > 1 && (
+              <div className="w-36">
+                <Label htmlFor="new-class-grade">{t("السنة")}</Label>
+                <Select id="new-class-grade" value={newClassGrade} onChange={(e) => setNewClassGrade(e.target.value)}>
+                  {grades.map((g) => (
+                    <option key={g.id} value={g.id}>
+                      {t.data(g.name)}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <Button size="sm" type="submit" disabled={addCls.pending} data-testid="add-class">
               {t("أضف الفصل")}
             </Button>

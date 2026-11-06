@@ -16,6 +16,7 @@ const H = {
   code: ["الكود", "كود", "code"],
   name: ["الاسم", "اسم", "اسم الطفل", "name"],
   class: ["الفصل", "فصل", "class"],
+  grade: ["السنة", "سنة", "الصف", "المرحلة", "grade", "year"],
   username: ["اسم المستخدم", "username", "user"],
   password: ["كلمة السر", "كلمة المرور", "الباسورد", "باسورد", "الرقم السري", "الرقم السرى", "password", "pass", "pwd"],
 };
@@ -53,6 +54,7 @@ export function parseChildrenTable(table: Table): ParsedChildren {
   const iName = col(header, H.name);
   const iClass = col(header, H.class);
   const iCode = col(header, H.code);
+  const iGrade = col(header, H.grade);
   const iPass = col(header, H.password);
   if (iName < 0) return { rows: [], problems: ["مفيش عمود \"الاسم\" في الشيت."] };
   const problems: string[] = [];
@@ -63,7 +65,7 @@ export function parseChildrenTable(table: Table): ParsedChildren {
   for (const r of table.slice(1)) {
     const name = norm(r[iName]);
     if (!name) continue; // blank line
-    rows.push({ name, classText: iClass >= 0 ? norm(r[iClass]) : "", code: iCode >= 0 && norm(r[iCode]) ? norm(r[iCode]) : undefined, password: iPass >= 0 && norm(r[iPass]) ? norm(r[iPass]) : undefined });
+    rows.push({ name, classText: iClass >= 0 ? norm(r[iClass]) : "", gradeText: iGrade >= 0 ? norm(r[iGrade]) : undefined, code: iCode >= 0 && norm(r[iCode]) ? norm(r[iCode]) : undefined, password: iPass >= 0 && norm(r[iPass]) ? norm(r[iPass]) : undefined });
   }
   return { rows, problems };
 }
