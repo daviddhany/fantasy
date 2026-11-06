@@ -10,6 +10,7 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { ActionButton, ErrorLine, useAction } from "@/components/ui/use-action";
 import { useT } from "@/lib/i18n/client";
+import { searchKey } from "@/lib/utils";
 
 export interface ChildRow {
   id: string;
@@ -82,7 +83,7 @@ export function ChildrenClient({ rows, classes, canEditClasses = true }: { rows:
   const [code, setCode] = React.useState<{ code: string; child: string } | null>(null);
   const [creds, setCreds] = React.useState<Credentials | null>(null);
   const shown = rows.filter((r) => {
-    if (q.trim() && !`${r.name} ${r.code}`.toLowerCase().includes(q.trim().toLowerCase())) return false;
+    if (q.trim() && !searchKey(`${r.name} ${r.code}`).includes(searchKey(q))) return false;
     if (fClass !== "all" && (fClass === "none" ? !!r.classId || r.isServant : r.classId !== fClass)) return false;
     if (fLogin === "with" && !r.account) return false;
     if (fLogin === "without" && r.account) return false;

@@ -8,12 +8,13 @@ import { Modal } from "@/components/ui/modal";
 import { Input, Select } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
 import type { CardVM, SharedCard } from "@/lib/views";
+import { searchKey } from "@/lib/utils";
 
 export type Sort = "name" | "points" | "price";
 
 export function filterPlayers(list: CardVM[], q: string, sort: Sort): CardVM[] {
-  const term = q.trim();
-  const out = list.filter((p) => !term || p.name.includes(term));
+  const term = searchKey(q);
+  const out = list.filter((p) => !term || searchKey(p.name).includes(term));
   const byName = (a: CardVM, b: CardVM) => a.name.localeCompare(b.name, "ar");
   return out.sort((a, b) => (sort === "points" ? b.seasonPoints - a.seasonPoints || byName(a, b) : sort === "price" ? b.price - a.price || byName(a, b) : byName(a, b)));
 }
