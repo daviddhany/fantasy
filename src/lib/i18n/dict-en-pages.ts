@@ -231,4 +231,5 @@ export const EN_PAGES: Record<string, string> = {
   "الأنشطة": "Activities",
   "الحضور والنقاط": "Attendance and points",
   "الصور": "Photos",
+  "القائمة": "Menu",
 };

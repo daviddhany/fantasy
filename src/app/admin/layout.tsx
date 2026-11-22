@@ -11,7 +11,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const t = await getT();
   const v = await requireAdmin();
   return (
-    <div className="mx-auto min-h-dvh max-w-6xl">
+    <div className="mx-auto flex min-h-dvh max-w-7xl">
+      <AdminNav superAdmin={v.account.role === "superadmin"} full={isFullAdmin(v.state, v.account)} />
+      <div className="min-w-0 flex-1">
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4">
         <h1 className="min-w-0 flex-1 basis-52 text-xl font-black text-accent">{t("لوحة الخادم")} <span className="text-sm font-semibold text-white/60">· {v.state.league.name}</span></h1>
         <div className="ms-auto flex shrink-0 items-center gap-2">
@@ -23,8 +25,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </form>
         </div>
       </header>
-      <AdminNav superAdmin={v.account.role === "superadmin"} full={isFullAdmin(v.state, v.account)} />
-      <main id="main" className="space-y-5 px-4 pb-16 pt-4">{children}</main>
+      <main id="main" className="space-y-5 px-4 pb-24 pt-4 md:pb-16">{children}</main>
+      </div>
     </div>
   );
 }
