@@ -52,3 +52,20 @@ export function addDefaultActivities(state: State, ctx: Ctx) {
     confession: mk("متابعة الاعتراف الشهرية", 5, "monthly"),
   };
 }
+
+/**
+ * A second, completely separate competition (for example school year 6 next to year 5). It starts empty: its own children,
+ * classes, rounds, points, settings and card design. Only the super admins are shared (they can enter both competitions).
+ */
+export function newLeagueState(source: State, now: Date, opts: { name: string; frame?: "royal" | "gold" | "emerald"; gradeLevel?: number; codePrefix?: string }): State {
+  const s = emptyState(now, { leagueName: opts.name });
+  s.league.codePrefix = opts.codePrefix;
+  s.season = { ...source.season, id: s.season.id, sheetId: null, sheetSyncedAt: null };
+  s.cardTemplates = [{ ...DEFAULT_TEMPLATE, frame: opts.frame ?? "emerald", createdAt: now.toISOString() }];
+  const grade = s.grades.find((g) => g.level === opts.gradeLevel) ?? s.grades[0];
+  s.classes.forEach((k) => (k.gradeId = grade.id));
+  s.accounts = source.accounts
+    .filter((a) => a.role === "superadmin" && !a.disabled)
+    .map((a) => ({ id: a.id, username: a.username, passwordHash: a.passwordHash, role: a.role, childIds: [], staffTeamId: null, classIds: [], gradeIds: [], disabled: false, createdAt: a.createdAt }));
+  return s;
+}

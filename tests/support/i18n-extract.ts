@@ -9,7 +9,7 @@ const AR = /[؀-ۿ]/;
 const ROOT = path.join(__dirname, "..", "..", "src");
 
 /** Arabic text that is stored data / seed content, not UI chrome. */
-const EXEMPT_FILES = [/app[\\/]api[\\/]export[\\/]/, /lib[\\/]sheets[\\/]tables\.ts$/, /lib[\\/]testing[\\/]/, /lib[\\/]i18n[\\/]dict-en\.ts$/, /lib[\\/]domain[\\/]bootstrap\.ts$/];
+const EXEMPT_FILES = [/app[\\/]api[\\/]export[\\/]/, /lib[\\/]sheets[\\/](tables|styled)\.ts$/, /lib[\\/]testing[\\/]/, /lib[\\/]i18n[\\/]dict-en\.ts$/, /lib[\\/]domain[\\/]bootstrap\.ts$/];
 const EXEMPT_STRINGS = new Set(["موسم دوري الأبطال", "اتعدّل من الشيت", "كلمات السر"]);
 
 export interface Found {

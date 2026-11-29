@@ -10,6 +10,8 @@ async function login(page: Page, username: string) {
   await page.locator("#username").fill(username);
   await page.locator("#password").fill(PASS);
   await page.locator("form button[type=submit]").click();
+  await page.waitForURL(/\/(dashboard|admin|choose)/);
+  if (/\/choose/.test(page.url())) await page.getByTestId("league-0").click(); // the super admin picks a competition
   await page.waitForURL(/\/(dashboard|admin)/);
 }
 

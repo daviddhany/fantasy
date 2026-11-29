@@ -326,7 +326,8 @@ export interface AuditLog {
 
 export interface State {
   schemaVersion: 1;
-  league: { id: string; name: string };
+  /** codePrefix: put in front of the usernames of this competition's children (keeps logins unique across competitions) */
+  league: { id: string; name: string; codePrefix?: string };
   season: SeasonSettings;
   cardTemplates: CardTemplate[];
   grades: Grade[];

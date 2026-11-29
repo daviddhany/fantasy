@@ -3,11 +3,12 @@
 
 import { useT } from "@/lib/i18n/client";
 import * as React from "react";
-import { addAdjustmentAction, applyCorrectionAction, previewCorrectionAction, previewParticipationAction, recordParticipationAction } from "@/app/actions/admin";
+import { addAdjustmentAction, applyCorrectionAction, previewCorrectionAction, recordParticipationAction } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Check, Input, Label, Select } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { ErrorLine, useAction } from "@/components/ui/use-action";
+import { searchKey } from "@/lib/utils";
 
 export interface OccOpt {
   id: string;
@@ -42,40 +43,46 @@ export function ParticipationClient({
   rounds,
 }: {
   occurrences: OccOpt[];
-  players: { id: string; name: string }[];
+  players: { id: string; name: string; className?: string }[];
   records: RecRow[];
   teams: Record<string, string>;
   rounds: { id: string; name: string; status: string }[];
 }) {
   const t = useT();
-  const [occId, setOccId] = React.useState(occurrences.find((o) => o.roundStatus === "locked")?.id ?? occurrences[0]?.id ?? "");
+  // the most recent session that already started is what a servant almost always wants
+  const initial = [...occurrences].reverse().find((o) => o.roundStatus === "locked" || o.roundStatus === "open") ?? occurrences[0];
+  const [occId, setOccId] = React.useState(initial?.id ?? "");
   const occ = occurrences.find((o) => o.id === occId);
   const recs = records.filter((r) => r.occurrenceId === occId);
   const recorded = new Map(recs.map((r) => [r.playerId, r]));
   const [sel, setSel] = React.useState<Set<string>>(new Set());
   const [reason, setReason] = React.useState("");
   const [confirmFin, setConfirmFin] = React.useState(false);
-  const [preview, setPreview] = React.useState<{ rows: { playerId: string; points: number; duplicate: boolean }[]; impact: Impact[] } | null>(null);
   const [done, setDone] = React.useState<string | null>(null);
+  const [query, setQuery] = React.useState("");
+  const [cls, setCls] = React.useState("");
   const run = useAction();
   const finalized = occ?.roundStatus === "finalized";
   const playerName = (id: string) => players.find((p) => p.id === id)?.name ?? id;
+  const classNames = [...new Set(players.map((p) => p.className).filter((x): x is string => !!x))];
+  const q = searchKey(query);
+  const shown = players.filter((p) => (!cls || p.className === cls) && (!q || searchKey(p.name).includes(q)));
 
   React.useEffect(() => {
     setSel(new Set());
-    setPreview(null);
     setDone(null);
   }, [occId]);
 
   const input = { occurrenceId: occId, playerIds: [...sel], confirmFinalized: finalized ? confirmFin : undefined, reason: reason || undefined };
+  const blocked = !occ || occ.roundStatus === "upcoming";
 
   return (
     <div className="space-y-6">
       <section className="panel space-y-4" aria-label={t("تسجيل جماعي")}>
-        <h2 className="text-xl font-black text-accent">{t("تسجيل المشاركة (فردي أو جماعي)")}</h2>
-        <p className="text-sm text-white/70">{t("اختار الموعد وعلّم الأولاد اللي شاركوا. اللي مش معلّم مش بيتسجل له حاجة. المشاركة بتتخزن منفصلة عن النقاط.")}</p>
+        <h2 className="text-xl font-black text-accent">{t("تسجيل الحضور")}</h2>
+
         <div>
-          <Label htmlFor="occ">{t("الموعد")}</Label>
+          <Label htmlFor="occ">{t("١. اختار الموعد")}</Label>
           <Select id="occ" value={occId} onChange={(e) => setOccId(e.target.value)} data-testid="occ-select">
             {occurrences.map((o) => (
               <option key={o.id} value={o.id}>
@@ -83,110 +90,104 @@ export function ParticipationClient({
               </option>
             ))}
           </Select>
+          {occ && (
+            <p className="mt-2 text-sm text-white/75">
+              {t("النقاط لكل مشارك:")} <b>{occ.points}</b> · {occ.roundStatus === "upcoming" ? t("لسه ما بدأتش") : occ.roundStatus === "open" ? t("مفتوحة") : occ.roundStatus === "locked" ? t("مقفولة (النتايج مؤقتة)") : t("معتمدة")}
+            </p>
+          )}
+          {blocked && <p className="mt-2 rounded-2xl bg-amber-400/15 p-3 text-sm font-bold">{t("الموعد ده لسه ما بدأش، مش هينفع تسجّل حضور له دلوقتي.")}</p>}
         </div>
-        {occ && (
-          <p className="text-sm text-white/75">
-            {t("النقاط لكل مشارك:")} <b>{occ.points}</b> {t("· حالة الجولة:")} <b>{occ.roundStatus === "upcoming" ? t("لسه ما بدأتش") : occ.roundStatus === "open" ? t("مفتوحة") : occ.roundStatus === "locked" ? t("مقفولة (النتايج مؤقتة)") : t("معتمدة")}</b>
-          </p>
-        )}
+
         {finalized && (
           <div className="space-y-2 rounded-2xl bg-amber-400/15 p-3">
             <p className="font-bold">{t("الجولة معتمدة. أي تعديل هنا تصحيح مسجّل ومحتاج سبب وتأكيد.")}</p>
             <Check label={t("أؤكد تصحيح جولة معتمدة")} checked={confirmFin} onChange={(e) => setConfirmFin(e.target.checked)} />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="secondary" onClick={() => setSel(new Set(players.filter((p) => !recorded.has(p.id)).map((p) => p.id)))}>
-            {t("حدد الكل")}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>
-            {t("امسح التحديد")}
-          </Button>
-          <span className="self-center text-sm text-white/70">{t("المحدد:")} {sel.size}</span>
-        </div>
-        <ul className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="players-grid">
-          {players.map((p) => {
-            const r = recorded.get(p.id);
-            return (
-              <li key={p.id}>
-                <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border px-3 ${r ? "border-pitch-600/60 bg-pitch-600/15" : sel.has(p.id) ? "border-gold-400 bg-gold-400/10" : "border-white/10"}`}>
-                  <input
-                    type="checkbox"
-                    className="size-6 accent-gold-400"
-                    disabled={!!r}
-                    checked={!!r || sel.has(p.id)}
-                    onChange={(e) => {
-                      const n = new Set(sel);
-                      if (e.target.checked) n.add(p.id);
-                      else n.delete(p.id);
-                      setSel(n);
-                    }}
-                    aria-label={p.name}
-                  />
-                  <span className="text-sm font-semibold">
-                    {p.name}
-                    {r && <span className="block text-xs text-success">{r.voidedReason ? t("ملغي") : t("مسجّل")}</span>}
-                  </span>
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-        {finalized && (
-          <div>
             <Label htmlFor="rec-reason">{t("سبب التصحيح")}</Label>
             <Input id="rec-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
         )}
-        <ErrorLine error={run.error} />
-        {done && <p role="status" className="rounded-2xl bg-pitch-600/30 px-4 py-3 font-bold">{done}</p>}
-        <Button disabled={!sel.size || run.pending || !occ || occ.roundStatus === "upcoming"} onClick={() => run.run(() => previewParticipationAction(input), (d) => setPreview(d as never))} data-testid="preview-record">
-          {t("معاينة قبل التسجيل")}
-        </Button>
+
+        <div className="space-y-3">
+          <Label htmlFor="att-search">{t("٢. علّم اللي حضروا")}</Label>
+          <Input id="att-search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("دوّر باسم الولد")} />
+          {classNames.length > 1 && (
+            <div className="flex flex-wrap gap-2">
+              {["", ...classNames].map((c) => (
+                <button key={c || "all"} type="button" onClick={() => setCls(c)} className={`pill !min-h-10 ${cls === c ? "bg-gold-400 text-onaccent" : "bg-white/15"}`}>
+                  {c ? t.data(c) : t("كل الفصول")}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setSel(new Set([...sel, ...shown.filter((p) => !recorded.has(p.id)).map((p) => p.id)]))}>
+              {t("حدد الكل")}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setSel(new Set())}>
+              {t("امسح التحديد")}
+            </Button>
+          </div>
+          <ul className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="players-grid">
+            {shown.map((p) => {
+              const r = recorded.get(p.id);
+              const on = !!r || sel.has(p.id);
+              return (
+                <li key={p.id}>
+                  <label className={`flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 px-3 transition ${r ? "border-pitch-500/70 bg-pitch-600/25" : sel.has(p.id) ? "border-gold-400 bg-gold-400/20" : "border-white/15"}`}>
+                    <input
+                      type="checkbox"
+                      className="size-6 accent-gold-400"
+                      disabled={!!r}
+                      checked={on}
+                      onChange={(e) => {
+                        const n = new Set(sel);
+                        if (e.target.checked) n.add(p.id);
+                        else n.delete(p.id);
+                        setSel(n);
+                      }}
+                      aria-label={p.name}
+                    />
+                    <span className="text-sm font-bold">
+                      {p.name}
+                      {r && <span className="block text-xs text-success">{r.voidedReason ? t("ملغي") : t("مسجّل")}</span>}
+                    </span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+
+        <div className="sticky bottom-20 z-20 space-y-2 rounded-3xl border-2 border-white/20 bg-navy-900/95 p-3 backdrop-blur md:bottom-3">
+          <ErrorLine error={run.error} />
+          {done && <p role="status" className="rounded-2xl bg-pitch-600/30 px-4 py-3 font-bold">{done}</p>}
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={!sel.size || run.pending || blocked}
+            data-testid="record-now"
+            onClick={() =>
+              run.run(
+                () => recordParticipationAction(input),
+                (d) => {
+                  setSel(new Set());
+                  setDone(t("اتسجّل {n} مشاركة.", { n: (d as { created: number }).created }));
+                },
+              )
+            }
+          >
+            {t("٣. سجّل الحضور")} ({sel.size})
+          </Button>
+        </div>
       </section>
 
-      <Modal open={!!preview} onClose={() => setPreview(null)} title={t("معاينة التسجيل")}>
-        {preview && (
-          <div className="space-y-3" data-testid="record-preview">
-            <p>
-              {t("هيتسجل {n} مشاركة، وهيتجاهل {m} مسجّلين قبل كده.", { n: preview.rows.filter((r) => !r.duplicate).length, m: preview.rows.filter((r) => r.duplicate).length })}
-            </p>
-            <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
-              {preview.rows.map((r) => (
-                <li key={r.playerId} className="flex justify-between rounded-xl bg-navy-900/70 px-3 py-1">
-                  <span>{playerName(r.playerId)}</span>
-                  <span className="font-bold">{r.duplicate ? t("مكرر - تجاهل") : `+${r.points}`}</span>
-                </li>
-              ))}
-            </ul>
-            <ImpactTable impact={preview.impact} teams={teams} rounds={rounds} />
-            <div className="grid grid-cols-2 gap-3">
-              <Button variant="secondary" onClick={() => setPreview(null)}>
-                {t("رجوع")}
-              </Button>
-              <Button
-                disabled={run.pending}
-                data-testid="confirm-record"
-                onClick={() =>
-                  run.run(
-                    () => recordParticipationAction(input),
-                    (d) => {
-                      setPreview(null);
-                      setSel(new Set());
-                      setDone(t("اتسجّل {n} مشاركة.", { n: (d as { created: number }).created }));
-                    },
-                  )
-                }
-              >
-                {t("سجّل")}
-              </Button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      <RecordsTable recs={recs} playerName={playerName} finalized={finalized} teams={teams} rounds={rounds} />
-      <AdjustmentForm players={players} rounds={rounds} />
+      <details className="rounded-3xl border-2 border-white/15 p-3">
+        <summary className="cursor-pointer text-lg font-extrabold text-accent">{t("تصحيح سجل أو تعديل نقاط (للمتقدمين)")}</summary>
+        <div className="mt-4 space-y-6">
+          <RecordsTable recs={recs} playerName={playerName} finalized={finalized} teams={teams} rounds={rounds} />
+          <AdjustmentForm players={players} rounds={rounds} />
+        </div>
+      </details>
     </div>
   );
 }

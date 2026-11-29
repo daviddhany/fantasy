@@ -10,6 +10,8 @@ export interface SheetsApi {
   readTab(tab: string): Promise<Table>;
   /** creates the tab if needed, clears its values and writes the table */
   writeTab(tab: string, rows: Table): Promise<void>;
+  /** best effort: colours, widths and green/red rules for a tab that was just written (never breaks a sync) */
+  style?(tab: string, spec: { kind: "attendance" | "plain"; rows: number; cols: number; frozenCols: number }): Promise<void>;
 }
 
 interface Credentials {
@@ -79,6 +81,40 @@ export function googleSheets(sheetId: string, fetchImpl: typeof fetch = fetch): 
       const range = `${q(tab)}!A1:${colName(width)}${rows.length}`;
       const put = await call(`/values/${range}?valueInputOption=RAW`, { method: "PUT", body: JSON.stringify({ range: decodeURIComponent(range), majorDimension: "ROWS", values: rows.map((r) => r.map((c) => (c === null ? "" : c))) }) });
       if (!put.ok) return fail("write", put);
+    },
+    async style(tab, spec) {
+      const metaRes = await call("?fields=sheets(properties(sheetId,title),conditionalFormats)");
+      if (!metaRes.ok) return;
+      const meta = (await metaRes.json()) as { sheets?: { properties: { sheetId: number; title: string }; conditionalFormats?: unknown[] }[] };
+      const sheet = meta.sheets?.find((s) => s.properties.title === tab);
+      if (!sheet) return;
+      const sheetId = sheet.properties.sheetId;
+      const rgb = (r: number, g: number, b: number) => ({ red: r / 255, green: g / 255, blue: b / 255 });
+      const requests: unknown[] = [];
+      // the rules are rebuilt on every sync: remove the old ones first so they never pile up
+      for (let i = (sheet.conditionalFormats?.length ?? 0) - 1; i >= 0; i--) requests.push({ deleteConditionalFormatRule: { sheetId, index: i } });
+      requests.push({ updateSheetProperties: { properties: { sheetId, gridProperties: { frozenRowCount: 1, frozenColumnCount: spec.frozenCols } }, fields: "gridProperties.frozenRowCount,gridProperties.frozenColumnCount" } });
+      requests.push({
+        repeatCell: {
+          range: { sheetId, startRowIndex: 0, endRowIndex: 1, startColumnIndex: 0, endColumnIndex: spec.cols },
+          cell: { userEnteredFormat: { backgroundColor: rgb(76, 29, 149), horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE", wrapStrategy: "WRAP", textFormat: { bold: true, fontSize: 11, foregroundColor: rgb(255, 255, 255) } } },
+          fields: "userEnteredFormat(backgroundColor,horizontalAlignment,verticalAlignment,wrapStrategy,textFormat)",
+        },
+      });
+      requests.push({ updateDimensionProperties: { range: { sheetId, dimension: "ROWS", startIndex: 0, endIndex: 1 }, properties: { pixelSize: spec.kind === "attendance" ? 110 : 36 }, fields: "pixelSize" } });
+      requests.push({ updateDimensionProperties: { range: { sheetId, dimension: "COLUMNS", startIndex: 0, endIndex: spec.cols }, properties: { pixelSize: spec.kind === "attendance" ? 120 : 130 }, fields: "pixelSize" } });
+      if (spec.kind === "attendance" && spec.rows > 1 && spec.cols > spec.frozenCols) {
+        const range = { sheetId, startRowIndex: 1, endRowIndex: spec.rows, startColumnIndex: spec.frozenCols, endColumnIndex: spec.cols };
+        requests.push({ repeatCell: { range, cell: { userEnteredFormat: { horizontalAlignment: "CENTER", verticalAlignment: "MIDDLE", textFormat: { bold: true, fontSize: 13 } } }, fields: "userEnteredFormat(horizontalAlignment,verticalAlignment,textFormat)" } });
+        const rule = (type: string, value: string | null, bg: ReturnType<typeof rgb>, fg: ReturnType<typeof rgb>) => ({
+          addConditionalFormatRule: { index: 0, rule: { ranges: [range], booleanRule: { condition: { type, values: value === null ? [] : [{ userEnteredValue: value }] }, format: { backgroundColor: bg, textFormat: { foregroundColor: fg, bold: true } } } } },
+        });
+        requests.push(rule("TEXT_EQ", "\u2713", rgb(134, 239, 172), rgb(20, 83, 45)));
+        requests.push(rule("NUMBER_GREATER", "0", rgb(134, 239, 172), rgb(20, 83, 45)));
+        requests.push(rule("TEXT_EQ", "\u063A", rgb(254, 202, 202), rgb(153, 27, 27)));
+      }
+      const res = await call(":batchUpdate", { method: "POST", body: JSON.stringify({ requests }) });
+      if (!res.ok) throw new Error(`Google Sheets style failed: ${res.status}`);
     },
   };
 }

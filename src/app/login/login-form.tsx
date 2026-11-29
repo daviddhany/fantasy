@@ -25,7 +25,7 @@ export function LoginForm() {
           const r = await loginAction({ username: String(f.get("username")), password: String(f.get("password")) });
           if (!r.ok) setError(r.error);
           else {
-            router.replace(r.data.admin ? "/admin" : "/dashboard");
+            router.replace(r.data.choose ? "/choose" : r.data.admin ? "/admin" : "/dashboard");
             router.refresh();
           }
         });

@@ -26,7 +26,15 @@ export async function syncWithSheet(deps: PipelineDeps, sheets: SheetsApi, actor
 
   const state = await deps.read();
   const tabs = buildSheetTabs(state, shown);
-  for (const t of tabs) await sheets.writeTab(t.name, t.rows);
+  for (const t of tabs) {
+    await sheets.writeTab(t.name, t.rows);
+    // colours are a nicety: a failure here must never stop the data from syncing
+    try {
+      await sheets.style?.(t.name, { kind: t.name === TAB.attendance ? "attendance" : "plain", rows: t.rows.length, cols: Math.max(...t.rows.map((r) => r.length), 1), frozenCols: t.name === TAB.attendance ? 3 : 0 });
+    } catch (e) {
+      console.error("sheet styling failed", e);
+    }
+  }
   await deps.mutate(actor, (s) => {
     s.season.sheetSyncedAt = now.toISOString();
   });

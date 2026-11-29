@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { advanceRounds, roundsNeedAdvance, type Ctx, type State } from "../domain";
 import { buildDemoState } from "./demo-data";
@@ -21,8 +21,17 @@ function exclusive<T>(fn: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function load(): Promise<State> {
+const leagueFile = (id: string) => path.join(DATA_DIR, `league-${id}.json`);
+
+async function load(leagueId?: string): Promise<State> {
   assertTestMode();
+  if (leagueId) {
+    try {
+      return JSON.parse(await readFile(leagueFile(leagueId), "utf8")) as State;
+    } catch {
+      /* the default competition (state.json) */
+    }
+  }
   try {
     const s = JSON.parse(await readFile(FILE, "utf8")) as State;
     // a file written by an older version (before classes / servant groups) is test data only: rebuild it
@@ -36,11 +45,16 @@ async function load(): Promise<State> {
   }
 }
 
-async function save(s: State) {
+async function save(s: State, isDefault = true) {
   await mkdir(DATA_DIR, { recursive: true });
-  const tmp = `${FILE}.${process.pid}.tmp`;
+  const target = isDefault ? FILE : leagueFile(s.league.id);
+  const tmp = `${target}.${process.pid}.tmp`;
   await writeFile(tmp, JSON.stringify(s));
-  await rename(tmp, FILE);
+  await rename(tmp, target);
+}
+
+async function defaultId(): Promise<string> {
+  return (await load()).league.id;
 }
 
 export async function resetTestData(password?: string) {
@@ -53,14 +67,50 @@ export async function resetTestData(password?: string) {
 }
 
 /** Read-only snapshot. Rounds whose deadline passed are locked first (lazy scheduler fallback). */
-export function readState(now = new Date()): Promise<State> {
+export function readState(now = new Date(), leagueId?: string): Promise<State> {
   return exclusive(async () => {
-    const s = await load();
+    const s = await load(leagueId);
     if (roundsNeedAdvance(s, now)) {
       advanceRounds(s, { now, actorAccountId: null });
-      await save(s);
+      await save(s, s.league.id === (await defaultId()));
     }
     return s;
+  });
+}
+
+/** All competitions: the default one first, then the others. */
+export function listLeagues(): Promise<{ id: string; name: string }[]> {
+  return exclusive(async () => {
+    assertTestMode();
+    const first = await load();
+    const out = [{ id: first.league.id, name: first.league.name }];
+    let files: string[] = [];
+    try {
+      files = (await readdir(DATA_DIR)).filter((f) => f.startsWith("league-") && f.endsWith(".json")).sort();
+    } catch {
+      /* none yet */
+    }
+    for (const f of files) {
+      const s = JSON.parse(await readFile(path.join(DATA_DIR, f), "utf8")) as State;
+      out.push({ id: s.league.id, name: s.league.name });
+    }
+    return out;
+  });
+}
+
+export async function leaguesFor(match: { id?: string; username?: string }): Promise<string[]> {
+  const ids: string[] = [];
+  for (const l of await listLeagues()) {
+    const s = await readState(new Date(), l.id);
+    if (s.accounts.some((a) => !a.disabled && (match.id ? a.id === match.id : a.username === match.username))) ids.push(l.id);
+  }
+  return ids;
+}
+
+export function createLeague(state: State): Promise<void> {
+  return exclusive(async () => {
+    assertTestMode();
+    await save(state, false);
   });
 }
 
@@ -71,14 +121,16 @@ export function mutate<T>(
   actorAccountId: string | null,
   fn: (state: State, ctx: Ctx) => T,
   now = new Date(),
+  leagueId?: string,
 ): Promise<T> {
   return exclusive(async () => {
-    const s = await load();
+    const s = await load(leagueId);
+    const isDefault = s.league.id === (await defaultId());
     const ctx: Ctx = { now, actorAccountId };
     advanceRounds(s, ctx);
     const draft = structuredClone(s);
     const result = fn(draft, ctx);
-    await save(draft);
+    await save(draft, isDefault);
     return result;
   });
 }

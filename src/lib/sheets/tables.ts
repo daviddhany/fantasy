@@ -40,7 +40,7 @@ export function buildChildrenTable(state: State, passwords: Map<string, string> 
   const rows = state.children
     .filter((c) => !c.archived && !c.isServant)
     .sort((a, b) => a.code.localeCompare(b.code))
-    .map((c) => [c.code, c.displayName, cls.get(c.classId ?? "")?.name ?? "", accountByChild.get(c.id)?.username ?? usernameForCode(c.code), passwords.get(c.code) ?? ""]);
+    .map((c) => [c.code, c.displayName, cls.get(c.classId ?? "")?.name ?? "", accountByChild.get(c.id)?.username ?? usernameForCode(c.code, state.league.codePrefix), passwords.get(c.code) ?? ""]);
   return [["الكود", "الاسم", "الفصل", "اسم المستخدم", "كلمة السر"], ...rows];
 }
 

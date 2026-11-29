@@ -2,6 +2,7 @@ import { getViewer } from "@/lib/auth/session";
 import { isFullAdmin, seasonTotals } from "@/lib/domain";
 import { buildSheetTabs } from "@/lib/sheets/pipeline";
 import { writeWorkbook } from "@/lib/sheets/xlsx";
+import { buildStyledWorkbook } from "@/lib/sheets/styled";
 import type { State } from "@/lib/domain";
 
 export const runtime = "nodejs";
@@ -50,7 +51,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ kind: string }
     // Excel: everything the servants work with (kids, attendance matrix, standings, activities). Never contains passwords.
     const tabs = buildSheetTabs(v.state);
     const rows = kind === "template" ? [{ name: tabs[0].name, rows: [["الاسم", "الفصل"], ["مينا", "A"], ["مارك", "B"], ["بولا", "C"]] }] : tabs;
-    const buf = await writeWorkbook(rows);
+    // the workbook is the colourful one (green = done, red = not); the empty template stays plain
+    const buf = kind === "template" ? await writeWorkbook(rows) : await buildStyledWorkbook(v.state);
     return new Response(new Uint8Array(buf), { headers: { "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "content-disposition": `attachment; filename="${kind === "template" ? "kids-template" : "league-data"}.xlsx"`, "cache-control": "no-store" } });
   }
   const rows = build(kind, v.state);

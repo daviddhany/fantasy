@@ -35,8 +35,13 @@ export async function loadRows(q: Q): Promise<Rows> {
   return out;
 }
 
-export async function loadState(q: Q): Promise<State> {
-  return fromRows(await loadRows(q));
+export async function loadState(q: Q, leagueId?: string): Promise<State> {
+  return fromRows(await loadRows(q), leagueId);
+}
+
+export interface LeagueInfo {
+  id: string;
+  name: string;
 }
 
 const key = (t: TableDef, r: Row) => t.pk.map((k) => String(r[k])).join("|");
@@ -110,16 +115,42 @@ export function createPgStore(db: Db) {
     },
 
     /** Lock-free read; if a deadline has passed it falls back to a locking transaction (lazy scheduler). */
-    async read(now = new Date()): Promise<State> {
-      const s = await loadState(db); // a single statement: no transaction needed
+    async read(now = new Date(), leagueId?: string): Promise<State> {
+      const s = await loadState(db, leagueId); // a single statement: no transaction needed
       if (!roundsNeedAdvance(s, now)) return s;
-      return this.mutate(null, (st) => st, now);
+      return this.mutate(null, (st) => st, now, s.league.id);
     },
 
-    async mutate<T>(actorAccountId: string | null, fn: (state: State, ctx: Ctx) => T, now = new Date()): Promise<T> {
+    /** All competitions (oldest first = the default one). */
+    async listLeagues(): Promise<LeagueInfo[]> {
+      const res = await db.query("select id, name from leagues order by created_at, id");
+      return res.rows.map((x) => ({ id: x.id as string, name: x.name as string }));
+    },
+
+    /** The competitions an account is an active member of (oldest first). */
+    async leaguesFor(userId: string): Promise<string[]> {
+      const res = await db.query("select m.league_id from league_memberships m join leagues l on l.id = m.league_id where m.user_id = $1 and not m.disabled order by l.created_at, l.id", [userId]);
+      return res.rows.map((x) => x.league_id as string);
+    },
+
+    /** Adds a brand-new competition (with the memberships of its accounts) in one transaction. */
+    async createLeague(state: State): Promise<void> {
+      await db.tx(async (q) => {
+        await q.query("select pg_advisory_xact_lock($1)", [LOCK_KEY]);
+        const after = toRows(state);
+        // profiles that already exist (a super admin shared by both competitions) must not be inserted twice
+        const existing = await q.query("select id from profiles where id = any($1::uuid[])", [state.accounts.map((a) => a.id)]);
+        const have = new Set(existing.rows.map((x) => x.id as string));
+        const before: Rows = Object.fromEntries(TABLES.map((t) => [t.name, [] as Row[]]));
+        before.profiles = after.profiles.filter((p) => have.has(p.id as string));
+        await persist(q, before, after);
+      });
+    },
+
+    async mutate<T>(actorAccountId: string | null, fn: (state: State, ctx: Ctx) => T, now = new Date(), leagueId?: string): Promise<T> {
       return db.tx(async (q) => {
         await q.query("select pg_advisory_xact_lock($1)", [LOCK_KEY]);
-        const state = await loadState(q);
+        const state = await loadState(q, leagueId);
         const before = toRows(state);
         const ctx: Ctx = { now, actorAccountId };
         advanceRounds(state, ctx);
@@ -130,8 +161,8 @@ export function createPgStore(db: Db) {
     },
 
     /** For `read()` callers that need the post-lock state. */
-    async load(): Promise<State> {
-      return loadState(db);
+    async load(leagueId?: string): Promise<State> {
+      return loadState(db, leagueId);
     },
   };
 }

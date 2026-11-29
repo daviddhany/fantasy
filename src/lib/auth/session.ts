@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { appMode } from "../config";
-import { store } from "../store";
+import { LEAGUE_COOKIE, store } from "../store";
 import { sbCurrentUserId, sbSignOut } from "./supabase-auth";
 import { isAdmin, isFullAdmin, type Account, type FantasyTeam, type State } from "../domain";
 
@@ -60,6 +60,32 @@ export async function endSession() {
   if (appMode() === "supabase") await sbSignOut();
   jar.delete(COOKIE);
   jar.delete(CHILD_COOKIE);
+  jar.delete(LEAGUE_COOKIE);
+}
+
+/** Remembers which competition this browser is working in (always re-validated against the account's memberships). */
+export async function setLeagueCookie(leagueId: string) {
+  const jar = await cookies();
+  jar.set(LEAGUE_COOKIE, leagueId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: TTL_MS / 1000 });
+}
+
+/** The signed-in account id, whatever competition the cookie points at (null when not signed in). */
+export async function getSessionAccountId(): Promise<string | null> {
+  const jar = await cookies();
+  return appMode() === "supabase" ? await sbCurrentUserId() : readToken(jar.get(COOKIE)?.value);
+}
+
+/**
+ * No viewer in the current competition: either not signed in, or the cookie points at a competition this account does not
+ * belong to (cleared cookie, second competition). In the second case sync the cookie through a route handler.
+ */
+export async function redirectNoViewer(): Promise<never> {
+  const id = await getSessionAccountId();
+  if (id) {
+    const leagues = await store.leaguesFor({ id });
+    if (leagues.length) redirect(`/api/league/switch?to=${leagues[0]}`);
+  }
+  redirect("/login");
 }
 
 export async function setActiveChildCookie(childId: string) {
@@ -92,7 +118,7 @@ export async function getViewer(): Promise<ViewerCtx | null> {
 
 export async function requireViewer(): Promise<ViewerCtx> {
   const v = await getViewer();
-  if (!v) redirect("/login");
+  if (!v) return redirectNoViewer();
   return v;
 }
 

@@ -11,14 +11,14 @@ export const dynamic = "force-dynamic";
 
 const PODIUM = ["from-gold-300 to-gold-500 text-onaccent", "from-slate-200 to-slate-400 text-onaccent", "from-orange-300 to-orange-600 text-onaccent"];
 
-export default async function Standings({ searchParams }: { searchParams: Promise<{ round?: string; board?: string; grade?: string }> }) {
+export default async function Standings({ searchParams }: { searchParams: Promise<{ round?: string; grade?: string }> }) {
   const t = await getT();
   const v = await requireManager();
   const sp = await searchParams;
   const scored = publishedRounds(v.state);
   const me = v.state.children.find((c) => c.id === v.activeChildId);
-  // children and servants each have their own table; everyone can look at both
-  const servants = sp.board ? sp.board === "servants" : !!me?.isServant;
+  // the servants' table is not part of the children's app (only the children's league is shown)
+  const servants = false;
   const only = scored.find((r) => r.id === sp.round)?.id ?? null; // one round on its own, or the whole season
   const myClass = v.state.children.find((c) => c.id === v.activeChildId)?.classId ?? null;
   // classes are an internal grouping: kids never see them. With class leagues on, they just see their own league.
@@ -34,16 +34,6 @@ export default async function Standings({ searchParams }: { searchParams: Promis
         <h1 className="text-2xl font-black text-accent">{t("ترتيب الدوري")}</h1>
         {provisional && <p className="mt-1 text-sm text-white/70">{t("النتايج مؤقتة لحد ما الخادم يعتمد الجولة.")}</p>}
       </div>
-      <nav aria-label={t("الترتيب")} className="flex gap-2">
-        {[
-          { id: "kids", name: t("ترتيب الأولاد") },
-          { id: "servants", name: t("ترتيب الخدام") },
-        ].map((b) => (
-          <Link key={b.id} href={`/standings?board=${b.id}${only ? `&round=${only}` : ""}`} className={cn("pill !min-h-11 flex-1 justify-center !px-4", (b.id === "servants") === servants ? "bg-gold-400 text-onaccent" : "bg-white/10")}>
-            {b.name}
-          </Link>
-        ))}
-      </nav>
       {!isKid && !servants && v.state.grades.length > 1 && (
         <nav aria-label={t("السنة")} className="flex gap-2">
           {v.state.grades.map((g) => (

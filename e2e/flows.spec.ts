@@ -16,6 +16,8 @@ async function login(page: Page, username: string, password: string) {
   await page.getByLabel("اسم المستخدم").fill(username);
   await page.getByLabel("كلمة السر").fill(password);
   await page.getByRole("button", { name: "ادخل" }).click();
+  await page.waitForURL(/\/(dashboard|admin|choose)/);
+  if (/\/choose/.test(page.url())) await page.getByTestId("league-0").click(); // the super admin picks a competition
   await page.waitForURL(/\/(dashboard|admin)/);
 }
 const logout = (page: Page) => page.getByRole("button", { name: "تسجيل الخروج" }).click().then(() => page.waitForURL(/\/login/));
@@ -288,17 +290,16 @@ test("admin records participation in bulk; locked round scores; standings update
   const label = await occ.locator("option", { hasText: "الجولة 4 · حضور القداس الإلهي" }).first().textContent();
   await occ.selectOption({ label: label! });
   await page.getByRole("button", { name: "حدد الكل" }).click();
-  await page.getByTestId("preview-record").click();
-  await expect(page.getByTestId("record-preview")).toContainText("هيتسجل 20 مشاركة");
-  await page.getByTestId("confirm-record").click();
+  await page.getByTestId("record-now").click();
   await expect(page.getByText("اتسجّل 20 مشاركة")).toBeVisible();
   await expect(page.getByTestId("records-table").locator("tbody tr")).toHaveCount(20);
 
   // duplicates cannot be recorded twice
   await page.getByRole("button", { name: "حدد الكل" }).click();
-  await expect(page.getByTestId("preview-record")).toBeDisabled();
+  await expect(page.getByTestId("record-now")).toBeDisabled();
 
-  // correction needs a reason and shows its impact first
+  // correction needs a reason and shows its impact first (advanced section, collapsed by default)
+  await page.getByText("تصحيح سجل أو تعديل نقاط").click();
   await page.getByTestId("records-table").getByRole("button", { name: "تصحيح" }).first().click();
   await page.getByLabel("النقاط الصحيحة").fill("0");
   await expect(page.getByRole("button", { name: "طبّق التصحيح" })).toBeDisabled();
@@ -422,4 +423,28 @@ test("a child edits their own name; a servant edits another child's name, avatar
   await expect(ap.locator("h2", { hasText: "إيريني الصغيرة" })).toBeVisible();
   await expect(ap.getByTestId("player-card").first().locator("img")).toBeVisible();
   await admin.close();
+});
+
+test("two competitions: the super admin chooses one, creates the second, and they stay separate", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("اسم المستخدم").fill("admin");
+  await page.getByLabel("كلمة السر").fill(PASS);
+  await page.getByRole("button", { name: "ادخل" }).click();
+  await page.waitForURL(/\/choose/);
+  await expect(page.getByTestId("league-0")).toBeVisible();
+
+  await page.getByLabel("مسابقة جديدة (مثلاً: مسابقة سنة سادسة)").fill("مسابقة سنة سادسة");
+  await page.getByRole("button", { name: "إنشاء المسابقة" }).click();
+  await page.waitForURL(/\/admin/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("مسابقة سنة سادسة");
+  await page.goto("/admin/children");
+  await expect(page.locator("tbody tr")).toHaveCount(0); // the new competition starts without any child
+
+  await page.goto("/choose");
+  await expect(page.getByTestId("league-1")).toBeVisible();
+  await page.getByTestId("league-0").click();
+  await page.waitForURL(/\/admin/);
+  await page.goto("/admin/children");
+  expect(await page.locator("tbody tr").count()).toBeGreaterThan(5); // year 5 still has all its children
+  await expect(page.getByRole("heading", { level: 1 })).not.toContainText("سادسة");
 });

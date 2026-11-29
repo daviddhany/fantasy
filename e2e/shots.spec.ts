@@ -7,6 +7,9 @@ test("admin screenshots", async ({ page }) => {
   await page.getByLabel("اسم المستخدم").fill(process.env.SHOT_USER ?? "admin");
   await page.getByLabel("كلمة السر").fill(process.env.SHOT_PASS ?? "e2e-test-pass-1");
   await page.getByRole("button", { name: "ادخل" }).click();
+  await page.waitForURL(/\/(admin|choose)/);
+  if (/\/choose/.test(page.url())) await page.screenshot({ path: "shots/choose.png" });
+  if (/\/choose/.test(page.url())) await page.getByTestId("league-0").click();
   await page.waitForURL(/\/admin/);
   await page.goto("/admin/children");
   await page.waitForTimeout(800);

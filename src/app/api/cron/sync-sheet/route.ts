@@ -1,5 +1,5 @@
 import { json } from "@/lib/http";
-import { pipelineDeps, sheetsFor } from "@/lib/sheets/server";
+import { pipelineDepsFor, sheetsFor } from "@/lib/sheets/server";
 import { syncWithSheet } from "@/lib/sheets/sync";
 import { store } from "@/lib/store";
 
@@ -11,13 +11,17 @@ export const maxDuration = 60;
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
-  const sheets = sheetsFor(await store.read());
-  if (!sheets) return json({ ok: true, skipped: "no sheet connected" });
-  try {
-    const r = await syncWithSheet(pipelineDeps, sheets, null);
-    return json({ ok: true, children: r.import.children, attendance: r.import.attendance });
-  } catch (e) {
-    console.error("sheet sync failed", e);
-    return json({ ok: false, error: e instanceof Error ? e.message : "failed" }, 500);
+  const out = [];
+  for (const l of await store.listLeagues()) {
+    const sheets = sheetsFor(await store.read(l.id));
+    if (!sheets) continue;
+    try {
+      const r = await syncWithSheet(pipelineDepsFor(l.id), sheets, null);
+      out.push({ league: l.name, children: r.import.children, attendance: r.import.attendance });
+    } catch (e) {
+      console.error("sheet sync failed", l.name, e);
+      return json({ ok: false, error: e instanceof Error ? e.message : "failed" }, 500);
+    }
   }
+  return json(out.length ? { ok: true, leagues: out } : { ok: true, skipped: "no sheet connected" });
 }

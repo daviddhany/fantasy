@@ -8,7 +8,7 @@ import { appMode } from "@/lib/config";
 import { DomainError } from "@/lib/domain";
 import { hashInviteCode, hashPassword, verifyPassword } from "@/lib/auth/password";
 import { discardAccount, provisionAccount } from "@/lib/auth/accounts";
-import { endSession, getViewer, setActiveChildCookie, startSession } from "@/lib/auth/session";
+import { endSession, getViewer, setActiveChildCookie, setLeagueCookie, startSession } from "@/lib/auth/session";
 import { sbCreateUser, sbDeleteUser, sbSignIn, sbSignOut } from "@/lib/auth/supabase-auth";
 import { store } from "@/lib/store";
 
@@ -34,21 +34,30 @@ export async function loginAction(input: z.input<typeof loginSchema>) {
     if (supabase()) {
       const id = await sbSignIn(username, password);
       if (!id) throw bad();
-      const acc = (await store.read()).accounts.find((a) => a.id === id && !a.disabled);
+      const leagues = await store.leaguesFor({ id });
+      if (!leagues.length) {
+        await sbSignOut(); // authenticated in Auth, but not an active member of any competition
+        throw bad();
+      }
+      const acc = (await store.read(leagues[0])).accounts.find((a) => a.id === id && !a.disabled);
       if (!acc) {
-        await sbSignOut(); // authenticated in Auth, but not an active member of this league
+        await sbSignOut();
         throw bad();
       }
       loginLimiter.reset(key);
-      return { admin: acc.role !== "guardian" };
+      await setLeagueCookie(leagues[0]);
+      return { admin: acc.role !== "guardian", choose: leagues.length > 1 || acc.role === "superadmin" };
     }
-    const state = await store.read();
+    // test mode: find the competition(s) this username belongs to
+    const leagues = await store.leaguesFor({ username });
+    const state = await store.read(leagues[0]);
     const acc = state.accounts.find((a) => a.username === username && !a.disabled);
     const okPw = verifyPassword(password, acc?.passwordHash ?? DUMMY_HASH);
     if (!acc || !okPw) throw bad();
     loginLimiter.reset(key);
     await startSession(acc.id);
-    return { admin: acc.role !== "guardian" };
+    await setLeagueCookie(leagues[0]);
+    return { admin: acc.role !== "guardian", choose: leagues.length > 1 || acc.role === "superadmin" };
   });
 }
 

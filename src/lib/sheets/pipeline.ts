@@ -83,15 +83,15 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
         .map((p, i) => ({ p, row: parsed.rows[i] }))
         .filter(({ p }) => !p.error && (!p.childId || !hasAccount.has(p.childId)))
         .filter(({ p }) => {
-          const ok = !taken.has(usernameForCode(p.code));
-          if (!ok) report.children.errors.push({ row: p.row, message: `اسم المستخدم ${usernameForCode(p.code)} مستخدم قبل كده.` });
+          const ok = !taken.has(usernameForCode(p.code, s0.league.codePrefix));
+          if (!ok) report.children.errors.push({ row: p.row, message: `اسم المستخدم ${usernameForCode(p.code, s0.league.codePrefix)} مستخدم قبل كده.` });
           return ok;
         });
       const provisioned = new Map<string, { id: string; passwordHash: string; password: string }>();
       try {
         for (const { p, row } of needs) {
           const password = row.password && row.password.length >= 8 ? row.password : deps.makePassword();
-          const a = await deps.provision(usernameForCode(p.code), password);
+          const a = await deps.provision(usernameForCode(p.code, s0.league.codePrefix), password);
           provisioned.set(p.code, { ...a, password });
         }
         const result = await deps.mutate(actor, (s, ctx) => {
@@ -100,7 +100,7 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
           for (const [code, cred] of provisioned) {
             const child = codes.get(code);
             if (!child) throw new DomainError("import_conflict", "البيانات اتغيرت وإنت بتستورد. جرّب تاني.");
-            s.accounts.push({ id: cred.id, username: usernameForCode(code), passwordHash: cred.passwordHash, role: "guardian", childIds: [child.id], staffTeamId: null, classIds: [], disabled: false, createdAt: ctx.now.toISOString() });
+            s.accounts.push({ id: cred.id, username: usernameForCode(code, s.league.codePrefix), passwordHash: cred.passwordHash, role: "guardian", childIds: [child.id], staffTeamId: null, classIds: [], disabled: false, createdAt: ctx.now.toISOString() });
           }
           audit(s, ctx, "children.import", "league", s.league.id, { created: created.length, updated, accounts: provisioned.size });
           return { created: created.length, updated };
@@ -112,7 +112,7 @@ export async function importFromTables(deps: PipelineDeps, actor: string | null,
         const cls = new Map(s1.classes.map((k) => [k.id, k.name]));
         for (const [code, cred] of provisioned) {
           const c = s1.children.find((x) => x.code === code)!;
-          report.credentials.push({ code, name: c.displayName, className: cls.get(c.classId ?? "") ?? "", username: usernameForCode(code), password: cred.password });
+          report.credentials.push({ code, name: c.displayName, className: cls.get(c.classId ?? "") ?? "", username: usernameForCode(code, s0.league.codePrefix), password: cred.password });
         }
       } catch (e) {
         for (const c of provisioned.values()) await deps.discard(c.id); // no orphaned logins

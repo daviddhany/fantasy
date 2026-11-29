@@ -68,7 +68,7 @@ export function nextChildCode(state: State, classId: string | null, servant = fa
 }
 
 /** The login username of a child's account. */
-export const usernameForCode = (code: string) => code.replace("-", "").toLowerCase();
+export const usernameForCode = (code: string, prefix = "") => (prefix + code.replace("-", "")).toLowerCase();
 
 export function createChild(state: State, ctx: Ctx, p: { displayName: string; avatarPreset?: number; classId?: string | null; isServant?: boolean }): Child {
   const name = p.displayName.trim();

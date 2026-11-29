@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="ms-auto flex shrink-0 items-center gap-2">
         <ThemeToggle />
         <LanguageToggle />
+        {v.account.role === "superadmin" && <Link href="/choose" className="pill bg-white/15">{t("تغيير المسابقة")}</Link>}
         {v.activeChildId && <Link href="/dashboard" className="pill bg-white/10">{t("شاشة الأولاد")}</Link>}
         <form action={logoutAction}>
           <button aria-label={t("تسجيل الخروج")} className="grid size-11 place-items-center rounded-full bg-white/10"><LogOut className="size-5" /></button>

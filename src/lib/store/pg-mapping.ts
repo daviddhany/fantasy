@@ -76,7 +76,8 @@ export function toRows(s: State): Rows {
   const L = s.league.id;
   const S = s.season;
   const r: Rows = Object.fromEntries(TABLES.map((t) => [t.name, [] as Row[]]));
-  r.leagues.push({ id: L, name: s.league.name });
+  // the column only exists after migration 0014, so a league without a prefix never mentions it
+  r.leagues.push({ id: L, name: s.league.name, ...(s.league.codePrefix ? { code_prefix: s.league.codePrefix } : {}) });
   for (const a of s.accounts) {
     r.profiles.push({ id: a.id, display_name: a.username, username: a.username, created_at: a.createdAt });
     r.league_memberships.push({ league_id: L, user_id: a.id, role: a.role, disabled: a.disabled, staff_team_id: a.staffTeamId });
@@ -155,7 +156,7 @@ export function toRows(s: State): Rows {
   for (const t of s.teamResults)
     r.team_round_results.push({ round_id: t.roundId, team_id: t.teamId, eligible: t.eligible, starter_points: t.starterPoints, captain_bonus: t.captainBonus, bench_points: t.benchPoints, deduction: t.deduction, total: t.total, multiplier: t.multiplier, recipient_id: t.recipientId, recipient_role: t.recipientRole, chip: t.chip });
   for (const a of s.audit) r.audit_logs.push({ id: a.id, league_id: L, at: a.at, actor: uuidOrNull(a.actorAccountId), action: a.action, entity: a.entity, entity_id: a.entityId, reason: a.reason, details: a.details });
-  for (const [key, result] of Object.entries(s.idempotency)) r.idempotency_keys.push({ key, result: result ?? null });
+  for (const [key, result] of Object.entries(s.idempotency)) r.idempotency_keys.push({ key: `${L}|${key}`, result: result ?? null });
   return r;
 }
 
@@ -172,7 +173,67 @@ function squadFrom(rows: Row[]): SquadState | null {
   };
 }
 
-export function fromRows(r: Rows): State {
+/** Leagues in a stable order (oldest first): the first one is the default competition. */
+export function orderedLeagues(r: Rows): Row[] {
+  return [...r.leagues].sort((a, b) => String(a.created_at ?? "").localeCompare(String(b.created_at ?? "")) || String(a.id).localeCompare(String(b.id)));
+}
+
+/**
+ * Keeps only the rows that belong to ONE league (competition). Every competition is fully separate: its own children,
+ * classes, staff, rounds, points, activities, settings and card template. Accounts may belong to several leagues (a super admin).
+ */
+export function scopeRows(r: Rows, leagueId?: string): Rows {
+  const league = orderedLeagues(r).find((l) => l.id === leagueId) ?? orderedLeagues(r)[0];
+  const L = league.id;
+  const out: Rows = Object.fromEntries(TABLES.map((t) => [t.name, [] as Row[]]));
+  const get = (t: string) => r[t] ?? [];
+  const ids = (rows: Row[], k = "id") => new Set(rows.map((x) => x[k] as string));
+  const by = (t: string, k: string, set: Set<string>) => get(t).filter((x) => set.has(x[k] as string));
+  out.leagues = [league];
+  out.grades = get("grades").filter((x) => x.league_id === L);
+  out.classes = get("classes").filter((x) => x.league_id === L);
+  out.staff_teams = get("staff_teams").filter((x) => x.league_id === L);
+  const staff = ids(out.staff_teams);
+  out.staff_team_classes = by("staff_team_classes", "team_id", staff);
+  out.staff_team_grades = by("staff_team_grades", "team_id", staff);
+  out.league_memberships = get("league_memberships").filter((x) => x.league_id === L);
+  out.membership_classes = get("membership_classes").filter((x) => x.league_id === L);
+  out.membership_grades = get("membership_grades").filter((x) => x.league_id === L);
+  const users = ids(out.league_memberships, "user_id");
+  out.profiles = by("profiles", "id", users);
+  out.seasons = get("seasons").filter((x) => x.league_id === L);
+  const seasons = ids(out.seasons);
+  out.season_card_templates = by("season_card_templates", "season_id", seasons);
+  out.children = get("children").filter((x) => x.league_id === L);
+  const kids = ids(out.children);
+  out.guardian_child_links = by("guardian_child_links", "child_id", kids);
+  out.child_invites = by("child_invites", "child_id", kids);
+  out.season_players = by("season_players", "season_id", seasons);
+  out.player_photo_uploads = by("player_photo_uploads", "child_id", kids);
+  out.fantasy_teams = by("fantasy_teams", "season_id", seasons);
+  const teams = ids(out.fantasy_teams);
+  out.team_squad_members = by("team_squad_members", "team_id", teams);
+  out.team_drafts = by("team_drafts", "team_id", teams);
+  out.rounds = by("rounds", "season_id", seasons);
+  const rounds = ids(out.rounds);
+  out.round_squad_snapshots = by("round_squad_snapshots", "round_id", rounds);
+  out.round_squad_snapshot_members = by("round_squad_snapshot_members", "snapshot_id", ids(out.round_squad_snapshots));
+  out.transfers = by("transfers", "round_id", rounds);
+  out.activity_definitions = get("activity_definitions").filter((x) => x.league_id === L);
+  const acts = ids(out.activity_definitions);
+  out.activity_versions = by("activity_versions", "activity_id", acts);
+  out.activity_occurrences = by("activity_occurrences", "activity_id", acts);
+  out.participation_records = by("participation_records", "occurrence_id", ids(out.activity_occurrences));
+  for (const t of ["score_adjustments", "chip_activations", "free_hit_backups", "player_round_results", "player_round_flags", "team_round_results"]) out[t] = by(t, "round_id", rounds);
+  out.audit_logs = get("audit_logs").filter((x) => x.league_id === L);
+  // keys are stored as "<league id>|<key>"; keys without a prefix (older data) belong to the oldest competition
+  const oldest = orderedLeagues(r)[0].id === L;
+  out.idempotency_keys = get("idempotency_keys").filter((k) => (String(k.key).includes("|") ? String(k.key).startsWith(`${L}|`) : oldest));
+  return out;
+}
+
+export function fromRows(all: Rows, leagueId?: string): State {
+  const r = scopeRows(all, leagueId);
   const league = r.leagues[0];
   const season = r.seasons.find((x) => x.league_id === league.id) ?? r.seasons[0];
   const sid = season.id as string;
@@ -207,7 +268,7 @@ export function fromRows(r: Rows): State {
 
   return {
     schemaVersion: 1,
-    league: { id: league.id as string, name: league.name as string },
+    league: { id: league.id as string, name: league.name as string, codePrefix: ((league.code_prefix as string) ?? "") || undefined },
     season: {
       id: sid,
       name: season.name as string,
@@ -312,7 +373,7 @@ export function fromRows(r: Rows): State {
     })),
     playerResults: r.player_round_results.map((p) => ({ roundId: p.round_id as string, playerId: p.child_id as string, points: p.points as number, participated: flags.get(`${p.round_id}:${p.child_id}`) ?? false })),
     teamResults: r.team_round_results.map((t) => ({ roundId: t.round_id as string, teamId: t.team_id as string, eligible: !!t.eligible, starterPoints: t.starter_points as number, captainBonus: t.captain_bonus as number, benchPoints: t.bench_points as number, deduction: t.deduction as number, total: t.total as number, multiplier: t.multiplier as number, recipientId: (t.recipient_id as string) ?? null, recipientRole: (t.recipient_role as never) ?? null, chip: (t.chip as ChipType) ?? null })),
-    idempotency: Object.fromEntries(r.idempotency_keys.map((k) => [k.key as string, k.result])),
+    idempotency: Object.fromEntries(r.idempotency_keys.map((k) => [String(k.key).replace(`${league.id}|`, ""), k.result])),
     audit: r.audit_logs.sort((a, b) => cmp(a, b, "at") || cmp(a, b, "id")).map((a) => ({ id: a.id as string, at: iso(a.at), actorAccountId: (a.actor as string) ?? null, action: a.action as string, entity: a.entity as string, entityId: (a.entity_id as string) ?? null, reason: (a.reason as string) ?? null, details: (a.details as Record<string, unknown>) ?? {} })),
   };
 }

@@ -16,7 +16,7 @@ export default async function ParticipationPage() {
   const acts = new Map(s.activities.map((a) => [a.id, a]));
   const occurrences = s.occurrences
     .filter((o) => acts.get(o.activityId) && rmap.get(o.roundId))
-    .sort((a, b) => rmap.get(a.roundId)!.number - rmap.get(b.roundId)!.number)
+    .sort((a, b) => rmap.get(a.roundId)!.number - rmap.get(b.roundId)!.number || a.date.localeCompare(b.date))
     .map((o) => {
       const a = acts.get(o.activityId)!;
       const r = rmap.get(o.roundId)!;
@@ -25,7 +25,7 @@ export default async function ParticipationPage() {
   return (
     <ParticipationClient
       occurrences={occurrences}
-      players={kids.map((c) => ({ id: c.id, name: c.displayName }))}
+      players={kids.map((c) => ({ id: c.id, name: c.displayName, className: s.classes.find((k) => k.id === c.classId)?.name }))}
       records={s.participation.filter((p) => kidIds.has(p.playerId)).map((p) => ({ id: p.id, occurrenceId: p.occurrenceId, playerId: p.playerId, points: p.points, version: p.activityVersion, counts: p.countsAsParticipation, voidedReason: p.voided?.reason ?? null }))}
       teams={Object.fromEntries(s.teams.map((tm) => [tm.id, tm.name]))}
       rounds={rounds.map((r) => ({ id: r.id, name: t.data(r.name), status: r.status }))}

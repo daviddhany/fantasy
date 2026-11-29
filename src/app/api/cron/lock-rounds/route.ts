@@ -10,6 +10,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return json({ error: "unauthorized" }, 401);
-  const r = await store.mutate(null, (s, ctx) => advanceRounds(s, ctx));
-  return json({ ok: true, locked: r.locked.filter((l) => !l.alreadyLocked).map((l) => l.roundId), opened: r.opened, finalized: r.finalized });
+  const out = [];
+  for (const l of await store.listLeagues()) {
+    const r = await store.mutate(null, (s, ctx) => advanceRounds(s, ctx), undefined, l.id);
+    out.push({ league: l.name, locked: r.locked.filter((x) => !x.alreadyLocked).map((x) => x.roundId), opened: r.opened, finalized: r.finalized });
+  }
+  return json({ ok: true, leagues: out });
 }
