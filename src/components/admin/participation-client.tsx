@@ -206,9 +206,9 @@ function QuickPoints({ players, rounds }: { players: { id: string; name: string;
   const [confirmFin, setConfirmFin] = React.useState(false);
   const [done, setDone] = React.useState<string | null>(null);
   const act = useAction();
-  // points are added to the latest round that is already locked (the weekly scoring round); otherwise the latest finalized one
-  const locked = [...rounds].reverse().find((r) => r.status === "locked");
-  const target = locked ?? [...rounds].reverse().find((r) => r.status === "finalized") ?? null;
+  // points go to the round being scored (locked), else the round in progress (counted when it locks), else the latest finalized one
+  const last = (st: string) => [...rounds].reverse().find((r) => r.status === st);
+  const target = last("locked") ?? last("open") ?? last("finalized") ?? null;
   const q = searchKey(query);
   const matches = q ? players.filter((p) => searchKey(p.name).includes(q)).slice(0, 6) : [];
   const who = players.find((p) => p.id === picked) ?? null;
@@ -216,10 +216,15 @@ function QuickPoints({ players, rounds }: { players: { id: string; name: string;
   return (
     <section className="panel space-y-3" aria-label={t("إضافة نقاط")} data-testid="quick-points">
       <h2 className="text-xl font-black text-accent">{t("إضافة نقاط لولد")}</h2>
-      {!target && <p className="rounded-2xl bg-amber-400/15 p-3 text-sm font-bold">{t("النقاط بتتضاف بعد ما الجولة تتقفل. لسه مفيش جولة اتقفلت.")}</p>}
-      {target && (
+      {!target && <p className="rounded-2xl bg-amber-400/15 p-3 text-sm font-bold">{t("مفيش جولة شغالة دلوقتي. اعمل جولة الأول علشان تضيف نقاط.")}</p>}
+      {(
         <>
-          <p className="text-sm text-white/70">{t("هتتضاف على:")} <b>{target.name}</b></p>
+          {target && (
+            <p className="text-sm text-white/70">
+              {t("هتتضاف على:")} <b>{target.name}</b>
+              {target.status === "open" && <span className="block text-xs">{t("الجولة لسه شغالة: النقاط هتتحسب لما تتقفل.")}</span>}
+            </p>
+          )}
           {!who ? (
             <div>
               <Label htmlFor="qp-search">{t("دوّر باسم الولد")}</Label>
@@ -267,10 +272,10 @@ function QuickPoints({ players, rounds }: { players: { id: string; name: string;
                 size="lg"
                 className="w-full"
                 data-testid="qp-add"
-                disabled={act.pending || !points || (needsConfirm && !confirmFin)}
+                disabled={act.pending || !points || !target || (needsConfirm && !confirmFin)}
                 onClick={() =>
                   act.run(
-                    () => addAdjustmentAction({ roundId: target.id, playerId: who.id, points, reason: reason.trim(), confirmFinalized: needsConfirm ? true : undefined }),
+                    () => addAdjustmentAction({ roundId: target!.id, playerId: who.id, points, reason: reason.trim(), confirmFinalized: needsConfirm ? true : undefined }),
                     () => {
                       setDone(t("اتضاف {n} نقطة لـ {name}.", { n: points, name: who.name }));
                       setPicked(null);

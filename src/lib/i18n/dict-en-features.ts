@@ -203,4 +203,6 @@ export const EN_FEATURES: Record<string, string> = {
   "أضف النقاط": "Add the points",
   "اتضاف {n} نقطة لـ {name}.": "Added {n} points to {name}.",
   "نقاط إضافية": "Extra points",
+  "مفيش جولة شغالة دلوقتي. اعمل جولة الأول علشان تضيف نقاط.": "There is no running round. Create a round first to add points.",
+  "الجولة لسه شغالة: النقاط هتتحسب لما تتقفل.": "The round is still running: the points are counted when it locks.",
 };

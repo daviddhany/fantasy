@@ -441,7 +441,7 @@ export function addAdjustment(
 ) {
   const reason = requireReason(p.reason);
   const round = mustRound(state, p.roundId);
-  if (round.status === "upcoming" || round.status === "open") throw new DomainError("round_state", "الجولة لسه ما اتقفلتش.");
+  if (round.status === "upcoming") throw new DomainError("round_state", "الجولة لسه ما بدأتش.");
   guardRound(round, p.confirmFinalized, reason);
   if (!Number.isInteger(p.points) || Math.abs(p.points) > 100) throw new DomainError("points", "النقاط لازم تكون من -100 لـ 100.");
   if (!state.children.some((c) => c.id === p.playerId)) throw new DomainError("unknown_player", "فيه لاعب مش موجود.");

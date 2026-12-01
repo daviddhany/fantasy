@@ -510,3 +510,18 @@ describe("Africa/Cairo time handling", () => {
     expect(new Date(a).getUTCHours() - new Date(b).getUTCHours()).toBe(-1 + 0); // offsets differ by DST
   });
 });
+
+describe("quick points while the round is still open", () => {
+  it("are accepted, wait, and are counted when the round locks (never before it starts)", () => {
+    const w = world();
+    teamWithSquad(w);
+    // r1 is open: the admin adds points to a child straight away
+    addAdjustment(w.state, ctxAt("2026-10-03T10:00:00Z"), { roundId: w.r1.id, playerId: w.kids[0].id, points: 7, reason: "حفظ المزمور" });
+    expect(w.state.adjustments).toHaveLength(1);
+    expect(w.state.playerResults.filter((x) => x.roundId === w.r1.id)).toHaveLength(0); // nothing is scored yet
+    lockR1(w);
+    expect(w.state.playerResults.find((x) => x.playerId === w.kids[0].id && x.roundId === w.r1.id)!.points).toBe(7);
+    // a round that has not started cannot take points
+    expect(() => addAdjustment(w.state, ctxAt("2026-10-06T10:00:00Z"), { roundId: w.r3.id, playerId: w.kids[0].id, points: 1, reason: "قبل ما تبدأ" })).toThrow();
+  });
+});

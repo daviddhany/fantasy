@@ -1,4 +1,4 @@
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { advanceRounds, roundsNeedAdvance, type Ctx, type State } from "../domain";
 import { buildDemoState } from "./demo-data";
@@ -60,6 +60,12 @@ async function defaultId(): Promise<string> {
 export async function resetTestData(password?: string) {
   assertTestMode();
   return exclusive(async () => {
+    // a fresh start also removes the extra competitions created by earlier runs
+    try {
+      for (const f of (await readdir(DATA_DIR)).filter((x) => x.startsWith("league-") && x.endsWith(".json"))) await rm(path.join(DATA_DIR, f), { force: true });
+    } catch {
+      /* nothing to clean */
+    }
     const s = buildDemoState(new Date(), password ?? process.env.TEST_PASSWORD ?? "test-only-1234");
     await save(s);
     return s;
