@@ -1,4 +1,5 @@
 import {
+  addAdjustment,
   addDefaultActivities,
   advanceRounds,
   adminScope,
@@ -30,7 +31,9 @@ import { buildAttendanceTable, type Table } from "@/lib/sheets/tables";
 import { importFromTables, type PipelineDeps } from "@/lib/sheets/pipeline";
 import { createPgStore, persist } from "@/lib/store/pg-store";
 import { toRows } from "@/lib/store/pg-mapping";
-import { publishedRounds, standingsRows } from "@/lib/views";
+import { buildStyledWorkbook } from "@/lib/sheets/styled";
+import { readWorkbook } from "@/lib/sheets/xlsx";
+import { dashboardVM, historyVM, publishedRounds, standingsRows, teamVM } from "@/lib/views";
 import { makeTestDb } from "./pg";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -69,9 +72,21 @@ export interface LeagueReport {
   priceMax: number;
   deductions: number;
 }
+export interface AccountRow {
+  league: string;
+  username: string;
+  role: string;
+  team: string;
+  rank: number | null;
+  season: number;
+  lastRound: number;
+  screens: number;
+}
 export interface SimulationReport {
   leagues: LeagueReport[];
   checks: { name: string; ok: boolean }[];
+  accounts: AccountRow[];
+  workbooks: { file: string; buffer: Buffer }[];
 }
 
 interface Plan {
@@ -327,6 +342,69 @@ export async function simulate(): Promise<SimulationReport> {
   check("year 5 keeps its original logins (no prefix) and year 6 logins carry the g6 prefix", sA.accounts.filter((x) => x.role === "guardian").every((x) => /^[abcx]\d{3}$/.test(x.username)) && sB.accounts.filter((x) => x.role === "guardian").every((x) => /^g6[abcx]\d{3}$/.test(x.username)));
   check("the audit logs are separate", !sA.audit.some((x) => x.entityId && sB.children.some((c) => c.id === x.entityId)));
 
+  // ---- every account opens its own screens (the same view models the pages use); nobody sees the other competition
+  const accountRows: AccountRow[] = [];
+  const leagueOfState = new Map([[A, sA], [B, sB]]);
+  for (const [L, st] of leagueOfState) {
+    for (const acc of st.accounts) {
+      const viewer = { accountId: acc.id, isAdmin: acc.role !== "guardian", childIds: acc.childIds, activeChildId: acc.childIds[0] ?? null };
+      let screens = 0;
+      let row: AccountRow = { league: st.league.name, username: acc.username, role: acc.role, team: "-", rank: null, season: 0, lastRound: 0, screens };
+      if (acc.role === "guardian") {
+        const d = dashboardVM(st, viewer, clock);
+        screens++;
+        standingsRows(st, d.team?.id ?? null);
+        screens++;
+        if (d.team) {
+          const tv = teamVM(st, viewer, d.team.id, clock);
+          screens++;
+          if (tv) {
+            check(`${acc.username}: the market only offers children of its own competition`, Object.keys(tv.players).every((id) => st.children.some((c) => c.id === id)));
+            const lastRound = publishedRounds(st).at(-1);
+            if (lastRound) {
+              screens += historyVM(st, viewer, d.team.id, lastRound.id) ? 1 : 0;
+            }
+          }
+        }
+        row = { ...row, team: d.team?.name ?? "-", rank: d.rank, season: d.seasonPoints, lastRound: d.roundPoints, screens };
+      } else {
+        const kidInScope = st.children.find((c) => !c.isServant)!;
+        screens += 1; // the admin home loads
+        screens += canAdminChild(st, acc, kidInScope.id) ? 1 : 0;
+        screens += adminScope(st, acc) === null ? 1 : 0;
+        row = { ...row, screens };
+      }
+      accountRows.push(row);
+    }
+  }
+  check("every account of both competitions opened its screens without an error", accountRows.length === sA.accounts.length + sB.accounts.length && accountRows.every((r) => r.screens > 0));
+  check("kids see their own standing (rank and points) on their dashboard", accountRows.filter((r) => r.role === "guardian" && r.team !== "-").every((r) => r.rank !== null && r.season > 0));
+
+  // ---- quick points: a servant searches a name and adds points; the team's total moves and the sheet shows it
+  const finalRound = publishedRounds(sA).at(-1)!;
+  const ownerKid = sA.children.find((c) => c.id === PA.plan.owners[0])!;
+  const ownerTeam = sA.teams.find((t) => t.managerChildId === ownerKid.id)!;
+  const beforeQuick = seasonTotals(sA).get(ownerTeam.id)!.total;
+  go(at(finalRound.endsAt, 24 * 3));
+  await store.mutate(boss.id, (s, ctx) => addAdjustment(s, ctx, { roundId: finalRound.id, playerId: ownerKid.id, points: 10, reason: "حفظ المزمور", confirmFinalized: true }), clock, A);
+  const afterQuick = seasonTotals(await store.load(A)).get(ownerTeam.id)!.total;
+  check("quick points: +10 for the captain of a team raises the team's season total", afterQuick > beforeQuick);
+  check("quick points: nothing changed in the other competition", JSON.stringify(seasonTotals(await store.load(B))) === JSON.stringify(seasonTotals(sB)));
+
+  // ---- the colourful Excel files of both competitions (these are the files the servants download)
+  const files = [
+    { file: "year5-league-data.xlsx", st: await store.load(A) },
+    { file: "year6-league-data.xlsx", st: await store.load(B) },
+  ];
+  const workbooks: { file: string; buffer: Buffer }[] = [];
+  for (const f of files) {
+    const buffer = await buildStyledWorkbook(f.st, new Map(), clock);
+    workbooks.push({ file: f.file, buffer });
+    const tabs = await readWorkbook(buffer);
+    check(`${f.file}: has the summary, attendance, children, standings and activities tabs`, ["ملخص", "الحضور", "الأولاد", "الترتيب", "الأنشطة"].every((n) => n in tabs));
+    check(`${f.file}: the attendance tab has a column for every session of the 10 weeks`, (tabs["الحضور"][0]?.length ?? 0) >= 3 + WEEKS * 3);
+  }
+
   // resetting one competition leaves the other untouched
   const beforeA = JSON.stringify(await store.load(A));
   await store.mutate(boss.id, (s, ctx) => resetCompetition(s, ctx), clock, B);
@@ -334,7 +412,7 @@ export async function simulate(): Promise<SimulationReport> {
   check("resetting year 6 clears its rounds, points and teams' squads", afterB.rounds.length === 0 && afterB.teamResults.length === 0 && afterB.participation.length === 0 && afterB.children.length === 24);
   check("...and does not change year 5 at all", JSON.stringify(await store.load(A)) === beforeA);
 
-  return { leagues: reports, checks };
+  return { leagues: reports, checks, accounts: accountRows, workbooks };
 }
 
 function addDays(isoDate: string, n: number): string {

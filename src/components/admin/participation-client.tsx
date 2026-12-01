@@ -78,6 +78,7 @@ export function ParticipationClient({
 
   return (
     <div className="space-y-6">
+      <QuickPoints players={players} rounds={rounds} />
       <section className="panel space-y-4" aria-label={t("تسجيل جماعي")}>
         <h2 className="text-xl font-black text-accent">{t("تسجيل الحضور")}</h2>
 
@@ -189,6 +190,104 @@ export function ParticipationClient({
         </div>
       </details>
     </div>
+  );
+}
+
+
+const PRESETS = [1, 2, 3, 5, 10, -1, -5];
+
+/** Search a child by name and add (or take away) points in a few taps. */
+function QuickPoints({ players, rounds }: { players: { id: string; name: string; className?: string }[]; rounds: { id: string; name: string; status: string }[] }) {
+  const t = useT();
+  const [query, setQuery] = React.useState("");
+  const [picked, setPicked] = React.useState<string | null>(null);
+  const [points, setPoints] = React.useState(5);
+  const [reason, setReason] = React.useState("");
+  const [confirmFin, setConfirmFin] = React.useState(false);
+  const [done, setDone] = React.useState<string | null>(null);
+  const act = useAction();
+  // points are added to the latest round that is already locked (the weekly scoring round); otherwise the latest finalized one
+  const locked = [...rounds].reverse().find((r) => r.status === "locked");
+  const target = locked ?? [...rounds].reverse().find((r) => r.status === "finalized") ?? null;
+  const q = searchKey(query);
+  const matches = q ? players.filter((p) => searchKey(p.name).includes(q)).slice(0, 6) : [];
+  const who = players.find((p) => p.id === picked) ?? null;
+  const needsConfirm = target?.status === "finalized";
+  return (
+    <section className="panel space-y-3" aria-label={t("إضافة نقاط")} data-testid="quick-points">
+      <h2 className="text-xl font-black text-accent">{t("إضافة نقاط لولد")}</h2>
+      {!target && <p className="rounded-2xl bg-amber-400/15 p-3 text-sm font-bold">{t("النقاط بتتضاف بعد ما الجولة تتقفل. لسه مفيش جولة اتقفلت.")}</p>}
+      {target && (
+        <>
+          <p className="text-sm text-white/70">{t("هتتضاف على:")} <b>{target.name}</b></p>
+          {!who ? (
+            <div>
+              <Label htmlFor="qp-search">{t("دوّر باسم الولد")}</Label>
+              <Input id="qp-search" value={query} onChange={(e) => { setQuery(e.target.value); setDone(null); }} placeholder={t("اكتب الاسم")} autoComplete="off" />
+              {matches.length > 0 && (
+                <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {matches.map((m) => (
+                    <li key={m.id}>
+                      <button type="button" onClick={() => setPicked(m.id)} className="flex min-h-12 w-full items-center justify-between rounded-2xl border-2 border-white/20 bg-white/10 px-4 font-bold hover:bg-white/20" data-testid="qp-match">
+                        <span>{m.name}</span>
+                        {m.className && <span className="text-xs text-white/60">{t.data(m.className)}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {q && matches.length === 0 && <p className="mt-2 text-sm text-white/60">{t("مفيش حد بالاسم ده.")}</p>}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between rounded-2xl bg-gold-400/20 px-4 py-3">
+                <b className="text-lg">{who.name}</b>
+                <button type="button" className="pill bg-white/15" onClick={() => { setPicked(null); setQuery(""); }}>{t("غيّر")}</button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((n) => (
+                  <button key={n} type="button" onClick={() => setPoints(n)} className={`pill !min-h-11 !px-4 ${points === n ? "bg-gold-400 text-onaccent" : "bg-white/15"}`}>
+                    {n > 0 ? `+${n}` : n}
+                  </button>
+                ))}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="qp-points">{t("النقاط (+/-)")}</Label>
+                  <Input id="qp-points" type="number" min={-100} max={100} value={points} onChange={(e) => setPoints(Number(e.target.value))} />
+                </div>
+                <div>
+                  <Label htmlFor="qp-reason">{t("السبب (اختياري)")}</Label>
+                  <Input id="qp-reason" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={t("مثلاً: حفظ المزمور")} />
+                </div>
+              </div>
+              {needsConfirm && <Check label={t("أؤكد تعديل جولة معتمدة")} checked={confirmFin} onChange={(e) => setConfirmFin(e.target.checked)} />}
+              <ErrorLine error={act.error} />
+              <Button
+                size="lg"
+                className="w-full"
+                data-testid="qp-add"
+                disabled={act.pending || !points || (needsConfirm && !confirmFin)}
+                onClick={() =>
+                  act.run(
+                    () => addAdjustmentAction({ roundId: target.id, playerId: who.id, points, reason: reason.trim(), confirmFinalized: needsConfirm ? true : undefined }),
+                    () => {
+                      setDone(t("اتضاف {n} نقطة لـ {name}.", { n: points, name: who.name }));
+                      setPicked(null);
+                      setQuery("");
+                      setReason("");
+                    },
+                  )
+                }
+              >
+                {t("أضف النقاط")}
+              </Button>
+            </div>
+          )}
+          {done && <p role="status" className="rounded-2xl bg-pitch-600/30 px-4 py-3 font-bold">{done}</p>}
+        </>
+      )}
+    </section>
   );
 }
 

@@ -291,7 +291,7 @@ export async function applyCorrectionAction(input: z.input<typeof fixSchema>) {
 
 export async function addAdjustmentAction(input: { roundId: string; playerId: string; points: number; reason: string; confirmFinalized?: boolean }) {
   return admin(async (v) => {
-    const p = z.object({ roundId: z.string(), playerId: z.string(), points: int(), reason: z.string().trim().min(3, "اكتب سبب"), confirmFinalized: z.boolean().optional() }).parse(input);
+    const p = z.object({ roundId: z.string(), playerId: z.string(), points: int(), reason: z.string().trim().transform((r) => r || "نقاط إضافية").pipe(z.string().min(3, "اكتب سبب")), confirmFinalized: z.boolean().optional() }).parse(input);
     assertKids(v, [p.playerId]);
     await store.mutate(v.account.id, (s, ctx) => addAdjustment(s, ctx, p));
     return true;

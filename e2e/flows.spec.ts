@@ -294,6 +294,14 @@ test("admin records participation in bulk; locked round scores; standings update
   await expect(page.getByText("اتسجّل 20 مشاركة")).toBeVisible();
   await expect(page.getByTestId("records-table").locator("tbody tr")).toHaveCount(20);
 
+  // quick points: search a name, pick it, add points (the round is locked, so they are added to it)
+  const kidName = ((await page.getByTestId("players-grid").locator("li").first().innerText()).split("\n")[0] ?? "").trim();
+  await page.locator("#qp-search").fill(kidName);
+  await page.getByTestId("qp-match").first().click();
+  await page.locator("#qp-points").fill("7");
+  await page.getByTestId("qp-add").click();
+  await expect(page.getByText("اتضاف 7 نقطة")).toBeVisible();
+
   // duplicates cannot be recorded twice
   await page.getByRole("button", { name: "حدد الكل" }).click();
   await expect(page.getByTestId("record-now")).toBeDisabled();

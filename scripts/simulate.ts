@@ -12,10 +12,14 @@ simulate().then((r) => {
     for (const s of l.standings) out.push(`| ${s.rank} | ${s.team} | ${s.manager} | ${s.total} |`);
     out.push("");
   }
+  out.push("## Accounts (what each login sees)", "", "| competition | username | role | team | rank | season points | last round | screens |", "|---|---|---|---|---|---|---|---|");
+  for (const a of r.accounts) out.push(`| ${a.league} | ${a.username} | ${a.role} | ${a.team} | ${a.rank ?? "-"} | ${a.season} | ${a.lastRound} | ${a.screens} |`);
+  out.push("");
   out.push("## Checks", ...r.checks.map((c) => `- [${c.ok ? "x" : " "}] ${c.name}`));
   const text = out.join("\n");
   fs.mkdirSync("shots", { recursive: true });
   fs.writeFileSync("shots/simulation-report.md", text);
+  for (const w of r.workbooks) fs.writeFileSync(`shots/${w.file}`, w.buffer);
   console.log(text);
   console.log(`\n${r.checks.filter((c) => c.ok).length}/${r.checks.length} checks passed`);
   process.exit(r.checks.every((c) => c.ok) ? 0 : 1);
