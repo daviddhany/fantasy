@@ -12,6 +12,7 @@
     "test:db": "vitest run tests/db.test.ts",
     "test:unit": "vitest run --exclude tests/db.test.ts",
     "db:migrate": "tsx scripts/migrate.ts",
+    "posters": "tsx scripts/round-posters.ts",
     "db:init": "tsx scripts/init.ts",
     "check:env": "tsx scripts/check-env.ts",
     "admin:reset": "tsx scripts/reset-admin-password.ts",

@@ -205,4 +205,10 @@ export const EN_FEATURES: Record<string, string> = {
   "نقاط إضافية": "Extra points",
   "مفيش جولة شغالة دلوقتي. اعمل جولة الأول علشان تضيف نقاط.": "There is no running round. Create a round first to add points.",
   "الجولة لسه شغالة: النقاط هتتحسب لما تتقفل.": "The round is still running: the points are counted when it locks.",
+  "اللاعبين": "Players",
+  "احتياط": "Bench",
+  "شوفه زي الولد": "View as the child",
+  "رجوع للفرق": "Back to teams",
+  "عرض فقط: ده شكل الفريق عند": "View only: this is the team as seen by",
+  "عرض فقط": "View only",
 };

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Changa:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1350px;font-family:'Changa','Segoe UI',Tahoma,sans-serif;color:#fff;overflow:hidden;
+ background:
+  repeating-linear-gradient(90deg,#1f9d4f 0 90px,#27b05a 90px 180px);
+ position:relative}
+.lines{position:absolute;inset:0}
+.top{position:absolute;top:0;left:0;right:0;height:280px;background:linear-gradient(#2a1170,#4a1fb8);border-bottom:10px solid #ffd23f;border-radius:0 0 80px 80px;text-align:center;padding-top:28px;box-shadow:0 12px 0 rgba(0,0,0,.18)}
+.ball{font-size:110px;position:absolute;filter:drop-shadow(0 8px 0 rgba(0,0,0,.2))}
+h1{font-size:92px;font-weight:800;color:#ffd23f;text-shadow:0 7px 0 #b8860b,0 14px 0 rgba(0,0,0,.25);line-height:1.1}
+.sub{font-size:38px;font-weight:700;margin-top:6px}
+.wrap{position:absolute;top:305px;left:50px;right:50px}
+.step{background:#fff;color:#2a1170;border-radius:40px;padding:14px 28px;box-shadow:0 8px 0 rgba(0,0,0,.2);font-size:34px;font-weight:700;display:flex;align-items:center;gap:22px}
+.step b{font-size:38px;color:#e63946}
+.num{background:#ffd23f;border-radius:50%;width:64px;height:64px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:800;flex:none}
+.dates{display:flex;gap:20px;margin-top:20px}
+.d{flex:1;border-radius:40px;padding:14px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.25)}
+.d.s{background:#ffd23f;color:#2a1170}
+.d.e{background:#e63946}
+.d small{display:block;font-size:30px;font-weight:700}
+.d strong{display:block;font-size:44px;font-weight:800;line-height:1.15}
+.d span{font-size:34px;font-weight:700}
+.title{margin:22px 0 12px;text-align:center;font-size:52px;font-weight:800;color:#ffd23f;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.p{background:rgba(255,255,255,.96);color:#2a1170;border-radius:34px;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 7px 0 rgba(0,0,0,.2);font-size:32px;min-height:88px;line-height:1.15;font-weight:700}
+.p i{font-style:normal;margin-inline-end:10px}
+.pt{background:#27b05a;color:#fff;border-radius:26px;padding:4px 14px;font-size:34px;font-weight:800;white-space:nowrap}
+.pt.big{background:#e63946}
+.p.wide{grid-column:1/3}
+.foot{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:46px;font-weight:800;text-shadow:0 5px 0 rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+<svg class="lines" viewBox="0 0 1080 1350" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="8">
+  <circle cx="540" cy="1000" r="170"/><line x1="0" y1="1000" x2="1080" y2="1000"/>
+  <rect x="290" y="1190" width="500" height="200"/>
+</svg>
+<div class="top">
+  <div class="ball" style="right:40px;top:50px;transform:rotate(15deg)">⚽</div>
+  <div class="ball" style="left:40px;top:50px;transform:rotate(-15deg)">🏆</div>
+  <h1>دوري الأبطال</h1>
+  <div class="sub">الجولة {{ROUND}} بدأت يا أبطال! ⚽🔥</div>
+</div>
+<div class="wrap">
+  <div class="step"><div class="num">1</div><div>كمّل <b>بياناتك</b> وكوّن فريقك 📝</div></div>
+  <div class="dates">
+    <div class="d s"><small>🟢 بداية التعديل</small><strong>{{START}}</strong><span>الساعة 12:00 صباحاً</span></div>
+    <div class="d e"><small>🔴 نهاية التعديل</small><strong>{{END}}</strong><span>الساعة 11:59 مساءً</span></div>
+  </div>
+  <div class="title">⭐ اكسب نقط من حضورك ⭐</div>
+  <div class="grid">
+    <div class="p"><span><i>⛪</i>قداس</span><span class="pt big">5 نقاط</span></div>
+    <div class="p"><span><i>🏫</i>مدارس أحد</span><span class="pt big">5 نقاط</span></div>
+    <div class="p"><span><i>🎵</i>ألحان السبت</span><span class="pt">3 نقاط</span></div>
+    <div class="p"><span><i>🎤</i>تسميع ألحان</span><span class="pt">3 نقاط</span></div>
+    <div class="p"><span><i>📖</i><span style='font-size:27px;white-space:nowrap'>ألحان ودراسة كتاب</span></span><span class="pt">2 نقطة</span></div>
+    <div class="p"><span><i>🌙</i>عشية</span><span class="pt">2 نقطة</span></div>
+    <div class="p"><span><i>🙏</i>تسبحة</span><span class="pt">2 نقطة</span></div>
+    <div class="p"><span><i>📜</i><span style='font-size:26px;white-space:nowrap'>مزمور شهرياً</span></span><span class="pt big">10 نقاط</span></div>
+  </div>
+</div>
+<div class="foot">يلا نجمع نقط ونكسب الدوري! 💪🏆</div>
+</body>
+</html>

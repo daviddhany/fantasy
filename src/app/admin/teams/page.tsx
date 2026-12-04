@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import { ClearChipButton, DeleteTeamButton } from "@/components/admin/small-actions";
 import { requireAdmin } from "@/lib/auth/session";
@@ -17,9 +18,9 @@ export default async function TeamsPage() {
   return (
     <section className="panel overflow-x-auto">
       <h2 className="mb-2 text-xl font-black text-accent">{t("الفرق والشيبات")}</h2>
-      <table className="w-full min-w-[48rem]" data-testid="teams-table">
+      <table className="w-full min-w-[60rem]" data-testid="teams-table">
         <thead>
-          <tr><th className="th">{t("الفريق")}</th><th className="th">{t("المدير")}</th><th className="th">{t("التشكيلة")}</th><th className="th">{t("تحويلات مجانية")}</th><th className="th">{t("شيب الجولة المفتوحة")}</th><th className="th">{t("شيبات مستهلكة")}</th><th className="th">{t("نقاط الموسم")}</th><th className="th">{t("إجراءات")}</th></tr>
+          <tr><th className="th">{t("الفريق")}</th><th className="th">{t("المدير")}</th><th className="th">{t("التشكيلة")}</th><th className="th">{t("اللاعبين")}</th><th className="th">{t("تحويلات مجانية")}</th><th className="th">{t("شيب الجولة المفتوحة")}</th><th className="th">{t("شيبات مستهلكة")}</th><th className="th">{t("نقاط الموسم")}</th><th className="th">{t("إجراءات")}</th></tr>
         </thead>
         <tbody>
           {s.teams.filter((tm) => !tm.archived && inScope(tm.managerChildId)).map((tm) => {
@@ -28,9 +29,29 @@ export default async function TeamsPage() {
             const used = (Object.keys(left) as ChipType[]).filter((c) => left[c].left < s.season.chips[c].usesPerSeason);
             return (
               <tr key={tm.id} className="border-t border-white/10">
-                <td className="td font-bold">{tm.name}</td>
+                <td className="td font-bold"><Link href={`/admin/teams/${tm.id}`} className="text-accent underline" data-testid="view-team">{tm.name}</Link></td>
                 <td className="td">{name(tm.managerChildId)}</td>
                 <td className="td">{squadIds(tm.squad).length}/{s.season.squadSize}{!tm.squad && <span className="ms-2 text-warn">{t("ناقصة")}</span>}</td>
+                <td className="td min-w-[18rem] text-sm" data-testid="team-members">
+                  {tm.squad ? (
+                    <>
+                      {tm.squad.starters.map((id) => (
+                        <span key={id} className="me-2 inline-block font-bold">
+                          {name(id)}
+                          {id === tm.squad!.captainId && <b className="ms-1 text-accent">(C)</b>}
+                          {id === tm.squad!.viceId && <b className="ms-1 text-accent">(V)</b>}
+                        </span>
+                      ))}
+                      {tm.squad.subs.length > 0 && (
+                        <span className="block text-white/60">
+                          {t("احتياط")}: {tm.squad.subs.map(name).join(t("، "))}
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    "-"
+                  )}
+                </td>
                 <td className="td">{tm.allowance}</td>
                 <td className="td">
                   {act ? (
@@ -42,7 +63,7 @@ export default async function TeamsPage() {
                 </td>
                 <td className="td">{used.length ? used.map((c) => t(CHIP_NAMES_AR[c])).join(t("، ")) : "-"}</td>
                 <td className="td font-black">{totals.get(tm.id)?.total ?? 0}</td>
-                <td className="td"><DeleteTeamButton teamId={tm.id} name={tm.name} /></td>
+                <td className="td"><Link href={`/admin/teams/${tm.id}`} className="pill me-2 inline-flex bg-white/10">{t("شوفه زي الولد")}</Link><DeleteTeamButton teamId={tm.id} name={tm.name} /></td>
               </tr>
             );
           })}
