@@ -7,8 +7,8 @@ import { DomainError, TEAM_BADGES, canManageChildIn, canManageTeam, setAvatarPre
 import { requireViewer } from "@/lib/auth/session";
 import { store } from "@/lib/store";
 
-// A child's own data (display name, avatar, team name/badge, photo) can be edited by the child's
-// authorised manager account OR by a servant (admin). Ownership is always re-checked on the server.
+// A child's own data (avatar, team name/badge, photo) can be edited by the child's authorised manager account
+// OR by a servant (admin). The display name is changed by servants only. Ownership is always re-checked on the server.
 
 async function actor(childId?: string, teamId?: string) {
   const v = await requireViewer();
@@ -20,6 +20,7 @@ async function actor(childId?: string, teamId?: string) {
 export async function renameChildAction(childId: string, displayName: string) {
   return guard(async () => {
     const v = await actor(childId);
+    if (!v.isAdmin) throw new DomainError("forbidden", "تغيير الاسم من صلاحيات الخادم بس.");
     const name = z.string().trim().min(2, "الاسم قصير").max(24, "الاسم طويل").parse(displayName);
     await store.mutate(v.account.id, (s, ctx) => updateChild(s, ctx, { childId, displayName: name }));
     revalidatePath("/", "layout");

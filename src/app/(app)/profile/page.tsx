@@ -27,7 +27,7 @@ export default async function Profile() {
         <p>{t("نقاط الفانتازي (الدايرة الخضرا) هي اللي بتتغير حسب مشاركتك في الأنشطة، وهي اللي بتتحسب للفرق.")}</p>
         <p>{t("حالة الصورة:")} <b data-testid="photo-status">{status}</b></p>
       </section>
-      <ProfileEditor key={child.displayName + (v.team?.name ?? "")} childId={child.id} name={child.displayName} team={v.team ? { id: v.team.id, name: v.team.name, badge: v.team.badge } : null} />
+      <ProfileEditor canRename={v.isAdmin} key={child.displayName + (v.team?.name ?? "")} childId={child.id} name={child.displayName} team={v.team ? { id: v.team.id, name: v.team.name, badge: v.team.badge } : null} />
       <PhotoUploader childId={child.id} player={vm} shared={shared} maxMb={v.state.season.maxUploadMb} photoApproval={v.state.season.photoApproval} hasPhoto={!!(child.photo.approvedPath || child.photo.pendingPath)} />
     </div>
   );

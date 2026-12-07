@@ -211,4 +211,8 @@ export const EN_FEATURES: Record<string, string> = {
   "رجوع للفرق": "Back to teams",
   "عرض فقط: ده شكل الفريق عند": "View only: this is the team as seen by",
   "عرض فقط": "View only",
+  "تغيير الاسم من صلاحيات الخادم بس.": "Only a servant can change the name.",
+  "أولاد غيّروا أساميهم": "Children who changed their names",
+  "رجّع الأسامي الأصلية": "Restore the original names",
+  "تغيير الاسم": "Rename",
 };

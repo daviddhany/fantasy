@@ -9,8 +9,8 @@ import { ErrorLine, useAction } from "@/components/ui/use-action";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
 
-/** Edits a child's display name and team identity. Used by the child (own data) and by servants. */
-export function ProfileEditor({ childId, name, team }: { childId: string; name: string; team: { id: string; name: string; badge: string } | null }) {
+/** Edits a child's team identity, and (servants only, canRename) the display name. */
+export function ProfileEditor({ childId, name, team, canRename = false }: { canRename?: boolean; childId: string; name: string; team: { id: string; name: string; badge: string } | null }) {
   const t = useT();
   const rename = useAction();
   const teamAct = useAction();
@@ -20,6 +20,7 @@ export function ProfileEditor({ childId, name, team }: { childId: string; name: 
   const [saved, setSaved] = React.useState<string | null>(null);
   return (
     <div className="space-y-4">
+      {canRename && (
       <form
         className="panel space-y-3"
         onSubmit={(e) => {
@@ -39,6 +40,8 @@ export function ProfileEditor({ childId, name, team }: { childId: string; name: 
           {t("حفظ")}
         </Button>
       </form>
+      )}
+      {!canRename && saved && <p role="status" className="font-bold text-success">{saved}</p>}
 
       {team && (
         <form

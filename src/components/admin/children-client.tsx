@@ -362,6 +362,9 @@ export function ChildrenClient({ rows, classes, grades = [], canEditClasses = tr
                 </td>
                 <td className="td">
                   <span className="inline-flex flex-wrap gap-2">
+                    <Link href={`/admin/children/${r.id}`} className="pill bg-white/10" data-testid={`rename-${r.name}`}>
+                      {t("تغيير الاسم")}
+                    </Link>
                     {!r.account && (
                       <Button size="sm" variant="primary" disabled={inv.pending} data-testid={`invite-${r.name}`} onClick={() => inv.run(() => createInviteAction(r.id), (d) => setCode({ code: d.code, child: r.name }))}>
                         {t("كود دعوة")}

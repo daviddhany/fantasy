@@ -32,7 +32,7 @@ export default async function ChildAdminPage({ params }: { params: Promise<{ id:
           <PlayerCard player={vm} shared={shared} points={vm.seasonPoints} />
         </div>
         <div className="space-y-4">
-          <ProfileEditor key={child.id + child.displayName + (team?.name ?? "")} childId={child.id} name={child.displayName} team={team ? { id: team.id, name: team.name, badge: team.badge } : null} />
+          <ProfileEditor canRename key={child.id + child.displayName + (team?.name ?? "")} childId={child.id} name={child.displayName} team={team ? { id: team.id, name: team.name, badge: team.badge } : null} />
           <PhotoUploader childId={child.id} player={vm} shared={shared} maxMb={v.state.season.maxUploadMb} photoApproval={false} hasPhoto={!!(child.photo.approvedPath || child.photo.pendingPath)} />
         </div>
       </div>

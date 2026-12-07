@@ -44,6 +44,7 @@ import {
   updateActivity,
   updateCardTemplate,
   updateChild,
+  selfRenamedChildren,
   updateRound,
   updateSeason,
   voidRecord,
@@ -151,6 +152,18 @@ export async function editChildAction(input: { childId: string; displayName?: st
     assertKids(v, [input.childId]);
     if (input.classId !== undefined) assertClass(v, input.classId);
     await store.mutate(v.account.id, (s, ctx) => updateChild(s, ctx, input));
+    return true;
+  });
+}
+
+/** Puts back the original name of every listed child who renamed themselves. */
+export async function restoreChildNamesAction(childIds: string[]) {
+  return admin(async (v) => {
+    assertKids(v, childIds);
+    const wanted = new Set(childIds);
+    await store.mutate(v.account.id, (s, ctx) => {
+      for (const r of selfRenamedChildren(s)) if (wanted.has(r.childId)) updateChild(s, ctx, { childId: r.childId, displayName: r.original });
+    });
     return true;
   });
 }

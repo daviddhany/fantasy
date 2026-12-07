@@ -394,15 +394,12 @@ async function fillUntilEnabled(page: Page, form: ReturnType<Page["locator"]>, l
   await btn.click();
 }
 
-test("a child edits their own name; a servant edits another child's name, avatar, photo and team", async ({ page, browser }) => {
+test("a child cannot rename themselves; a servant edits another child's name, avatar, photo and team", async ({ page, browser }) => {
   page.on("dialog", (d) => d.accept());
   await login(page, KID.user, KID.pass);
   await page.goto("/profile");
-  const nameForm = page.locator("form", { has: page.getByLabel("اسم العرض") });
-  await fillUntilEnabled(page, nameForm, "اسم العرض", "ماريان الكبيرة");
-  await expect(page.getByText("اتحفظ الاسم")).toBeVisible();
-  await page.reload();
-  await expect(page.getByTestId("my-card")).toContainText("ماريان الكبيرة");
+  await expect(page.getByTestId("my-card")).toBeVisible();
+  await expect(page.getByLabel("اسم العرض")).toHaveCount(0);
   const teamForm = page.locator("form", { has: page.getByLabel("اسم الفريق") });
   await fillUntilEnabled(page, teamForm, "اسم الفريق", "أبطال المستقبل");
   await expect(page.getByText("اتحفظ الفريق")).toBeVisible();

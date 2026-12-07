@@ -1,7 +1,9 @@
 import { getT } from "@/lib/i18n/server";
 import { ChildrenClient, type ChildRow } from "@/components/admin/children-client";
 import { requireAdmin } from "@/lib/auth/session";
-import { adminScope } from "@/lib/domain";
+import { adminScope, selfRenamedChildren } from "@/lib/domain";
+import { restoreChildNamesAction } from "@/app/actions/admin";
+import { ActionButton } from "@/components/ui/use-action";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +31,23 @@ export default async function ChildrenPage() {
       inviteLive: s.invites.some((i) => i.childId === c.id && !i.usedAt && new Date(i.expiresAt).getTime() > now),
     };
   });
+  const shown = new Set(rows.map((r) => r.id));
+  const renamed = selfRenamedChildren(s).filter((r) => shown.has(r.childId));
   return (
     <>
+      {renamed.length > 0 && (
+        <section className="panel space-y-2" data-testid="renamed-children">
+          <h2 className="text-lg font-black text-accent">{t("أولاد غيّروا أساميهم")}</h2>
+          <ul className="space-y-1 text-sm">
+            {renamed.map((r) => (
+              <li key={r.childId}>
+                {r.current} ← <b>{r.original}</b>
+              </li>
+            ))}
+          </ul>
+          <ActionButton action={restoreChildNamesAction.bind(null, renamed.map((r) => r.childId))}>{t("رجّع الأسامي الأصلية")}</ActionButton>
+        </section>
+      )}
       <p className="text-sm text-white/70">{t("الدخول بدعوة فقط: اعمل كود لكل طفل، والطفل أو ولي الأمر يفعّل حسابه باسم مستخدم وكلمة سر (مش محتاج إيميل). كل حساب مربوط بطفل واحد بس ومينفعش يتحوّل لحد تاني.")}</p>
       <ChildrenClient rows={rows} grades={s.grades.map((g) => ({ id: g.id, name: g.name, level: g.level }))} classes={s.classes.filter((k) => mine(k.id)).map((k) => ({ id: k.id, name: k.name, gradeId: k.gradeId, kids: s.children.filter((c) => c.classId === k.id).length }))} canEditClasses={scope === null} />
     </>

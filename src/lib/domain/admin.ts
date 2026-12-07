@@ -114,6 +114,30 @@ export function updateChild(
   audit(state, ctx, "child.update", "child", c.id, { ...p });
 }
 
+/**
+ * Children whose card name was changed from a child's own account. The original is the last name a servant gave
+ * (when the child was added, or a later rename by a servant), read from the audit log.
+ */
+export function selfRenamedChildren(state: State): { childId: string; current: string; original: string }[] {
+  const guardians = new Set(state.accounts.filter((a) => a.role === "guardian").map((a) => a.id));
+  const given = new Map<string, string>();
+  const bySelf = new Set<string>();
+  for (const a of [...state.audit].sort((x, y) => x.at.localeCompare(y.at))) {
+    if (a.entity !== "child" || !a.entityId) continue;
+    const name = a.action === "child.create" ? a.details.name : a.action === "child.update" ? a.details.displayName : undefined;
+    if (typeof name !== "string") continue;
+    if (a.actorAccountId && guardians.has(a.actorAccountId)) bySelf.add(a.entityId);
+    else {
+      given.set(a.entityId, name.trim());
+      bySelf.delete(a.entityId);
+    }
+  }
+  return state.children.flatMap((c) => {
+    const original = given.get(c.id);
+    return bySelf.has(c.id) && original && original !== c.displayName ? [{ childId: c.id, current: c.displayName, original }] : [];
+  });
+}
+
 export function setAvatarPreset(state: State, ctx: Ctx, childId: string, preset: number) {
   const c = state.children.find((x) => x.id === childId && !x.archived);
   if (!c) throw new DomainError("child_not_found", "البروفايل ده مش موجود.");
