@@ -4,7 +4,7 @@ import { buildDemoState } from "../src/lib/testing/demo-data";
 // Every login of the demo league opens every screen it can reach: no error page, no horizontal scrolling.
 const PASS = "e2e-test-pass-1";
 const CHILD_PAGES = ["/dashboard", "/team", "/market", "/standings", "/profile", "/challenges", "/help"];
-const ADMIN_PAGES = ["/admin", "/admin/season", "/admin/children", "/admin/activities", "/admin/participation", "/admin/data", "/admin/rounds", "/admin/teams", "/admin/photos", "/admin/audit", "/admin/admins"];
+const ADMIN_PAGES = ["/admin", "/admin/standings", "/admin/season", "/admin/children", "/admin/activities", "/admin/participation", "/admin/data", "/admin/rounds", "/admin/teams", "/admin/photos", "/admin/audit", "/admin/admins"];
 
 async function login(page: Page, username: string) {
   await page.goto("/login");

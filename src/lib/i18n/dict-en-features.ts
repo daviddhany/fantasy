@@ -220,4 +220,5 @@ export const EN_FEATURES: Record<string, string> = {
   "تشكيلتهم ما كانتش جاهزة وقت القفل وبقت كاملة دلوقتي:": "Their squad was not ready at the lock and is complete now:",
   "تحسب الفرق دي في الجولة بتشكيلتها الحالية؟ الترتيب هيتغير.": "Count these teams in the round with their current squad? The standings will change.",
   "احسبهم في الجولة": "Count them in the round",
+  "لسه مفيش فرق.": "No teams yet.",
 };

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   ["/admin", "نظرة عامة"],
+  ["/admin/standings", "ترتيب الدوري"],
   ["/admin/season", "الموسم والكارت"],
   ["/admin/children", "الأولاد والدخول"],
   ["/admin/activities", "الأنشطة"],
@@ -21,7 +22,7 @@ const ITEMS = [
 ] as const;
 const SUPER_ITEM = ["/admin/admins", "المشرفين"] as const;
 
-const CLASS_SERVANT_PAGES = new Set(["/admin", "/admin/children", "/admin/participation", "/admin/teams", "/admin/photos"]);
+const CLASS_SERVANT_PAGES = new Set(["/admin", "/admin/standings", "/admin/children", "/admin/participation", "/admin/teams", "/admin/photos"]);
 
 /** Side menu: always visible beside the content on wide screens, a slide-in drawer (menu button) on phones. */
 export function AdminNav({ superAdmin = false, full = true }: { superAdmin?: boolean; full?: boolean }) {
