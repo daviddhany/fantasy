@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { includeLateSquadsAction } from "@/app/actions/admin";
+import { ActionButton } from "@/components/ui/use-action";
 import { getT } from "@/lib/i18n/server";
 import { ClearChipButton, DeleteTeamButton } from "@/components/admin/small-actions";
 import { requireAdmin } from "@/lib/auth/session";
 import { adminScope } from "@/lib/domain";
-import { CHIP_NAMES_AR, chipAvailability, seasonTotals, squadIds, type ChipType } from "@/lib/domain";
+import { CHIP_NAMES_AR, chipAvailability, lastClosedRound, lateSquadTeams, seasonTotals, squadIds, type ChipType } from "@/lib/domain";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,19 @@ export default async function TeamsPage() {
   const totals = seasonTotals(s);
   const open = s.rounds.find((r) => r.status === "open");
   const name = (id: string) => s.children.find((c) => c.id === id)?.displayName ?? id;
+  const closed = lastClosedRound(s);
+  const late = closed && scope === null ? lateSquadTeams(s, closed.id) : [];
   return (
+    <>
+    {closed && late.length > 0 && (
+      <section className="panel space-y-2" data-testid="late-squads">
+        <h2 className="text-lg font-black text-accent">{t("فرق ما اتحسبتش في")} {t.data(closed.name)}</h2>
+        <p className="text-sm">{t("تشكيلتهم ما كانتش جاهزة وقت القفل وبقت كاملة دلوقتي:")} <b>{late.map((x) => x.name).join(t("، "))}</b></p>
+        <ActionButton action={includeLateSquadsAction.bind(null, closed.id)} confirmText={t("تحسب الفرق دي في الجولة بتشكيلتها الحالية؟ الترتيب هيتغير.")}>
+          {t("احسبهم في الجولة")}
+        </ActionButton>
+      </section>
+    )}
     <section className="panel overflow-x-auto">
       <h2 className="mb-2 text-xl font-black text-accent">{t("الفرق والشيبات")}</h2>
       <table className="w-full min-w-[60rem]" data-testid="teams-table">
@@ -70,5 +84,6 @@ export default async function TeamsPage() {
         </tbody>
       </table>
     </section>
+    </>
   );
 }

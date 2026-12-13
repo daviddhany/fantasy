@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { confirmSquad, lockRound, setChip, recordParticipation, type SquadState, type State } from "@/lib/domain";
+import { confirmSquad, includeLateSquads, lockRound, setChip, recordParticipation, type SquadState, type State } from "@/lib/domain";
 import { canon, createPgStore, loadRows, loadState, persist, type Db } from "@/lib/store/pg-store";
 import { toRows } from "@/lib/store/pg-mapping";
 import { emptyState } from "@/lib/domain/bootstrap";
@@ -133,5 +133,46 @@ describe("Postgres store", () => {
   it("loadRows covers every mapped table", async () => {
     const rows = await db.tx((q) => loadRows(q));
     expect(Object.keys(rows).length).toBeGreaterThan(25);
+  });
+});
+
+describe("late squads", () => {
+  it("counts a team that completed its squad after the lock, through the immutable snapshot tables", async () => {
+    const now = new Date();
+    let teamId = "";
+    let squad: SquadState | null = null;
+    const roundId = await store.mutate(null, (s, ctx) => {
+      let round = s.rounds.find((r) => r.status === "open");
+      if (!round) {
+        const last = [...s.rounds].sort((a, b) => b.number - a.number)[0];
+        const ahead = (d: number) => new Date(ctx.now.getTime() + d * 86400_000).toISOString();
+        round = { ...last, id: crypto.randomUUID(), number: last.number + 1, name: "late", status: "open", startsAt: ahead(-1), deadlineAt: ahead(1), endsAt: ahead(3), lockedAt: null, finalizedAt: null };
+        s.rounds.push(round);
+      }
+      const team = s.teams.find((t) => !t.archived && t.squad)!;
+      teamId = team.id;
+      squad = team.squad;
+      team.squad = null;
+      lockRound(s, ctx, round.id, { manual: true });
+      // somebody in that squad attended
+      const playerId = squad!.starters[0];
+      s.adjustments.push({ id: crypto.randomUUID(), roundId: round.id, playerId, points: 7, reason: "late test", createdBy: null, createdAt: ctx.now.toISOString(), voided: false } as never);
+      return round.id;
+    }, now);
+    const before = await store.mutate(null, (s) => s.teamResults.find((r) => r.roundId === roundId && r.teamId === teamId)!, now);
+    expect(before).toMatchObject({ eligible: false, total: 0 });
+
+    const count = await store.mutate(null, (s, ctx) => {
+      s.teams.find((t) => t.id === teamId)!.squad = squad;
+      return includeLateSquads(s, ctx, roundId);
+    }, now);
+    expect(count).toBe(1);
+
+    const loaded = await db.tx((q) => loadState(q));
+    const row = loaded.teamResults.find((r) => r.roundId === roundId && r.teamId === teamId)!;
+    expect(row.eligible).toBe(true);
+    expect(row.total).toBeGreaterThanOrEqual(7);
+    expect(loaded.snapshots.filter((x) => x.roundId === roundId && x.teamId === teamId)).toHaveLength(1);
+    expect(await store.mutate(null, (s, ctx) => includeLateSquads(s, ctx, roundId), now)).toBe(0);
   });
 });

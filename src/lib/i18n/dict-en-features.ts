@@ -215,4 +215,9 @@ export const EN_FEATURES: Record<string, string> = {
   "أولاد غيّروا أساميهم": "Children who changed their names",
   "رجّع الأسامي الأصلية": "Restore the original names",
   "تغيير الاسم": "Rename",
+  "ده متاح لآخر جولة اتقفلت بس.": "Only available for the last closed round.",
+  "فرق ما اتحسبتش في": "Teams not counted in",
+  "تشكيلتهم ما كانتش جاهزة وقت القفل وبقت كاملة دلوقتي:": "Their squad was not ready at the lock and is complete now:",
+  "تحسب الفرق دي في الجولة بتشكيلتها الحالية؟ الترتيب هيتغير.": "Count these teams in the round with their current squad? The standings will change.",
+  "احسبهم في الجولة": "Count them in the round",
 };

@@ -241,6 +241,49 @@ export function computeRound(state: State, roundId: string) {
   }
 }
 
+/** The round that late squads can still be counted in: the latest one already locked or finalized. */
+export function lastClosedRound(state: State): Round | null {
+  return [...sortedRounds(state)].reverse().find((r) => r.status === "locked" || r.status === "finalized") ?? null;
+}
+
+/** Teams that got nothing in a closed round for lack of a squad, but have a complete one now. */
+export function lateSquadTeams(state: State, roundId: string) {
+  return state.teams.filter((t) => !t.archived && t.squad && !state.snapshots.some((s) => s.roundId === roundId && s.teamId === t.id && s.eligible));
+}
+
+/**
+ * A deliberate exception a servant can make: count those teams in the closed round with the squad they have now
+ * (no chip, no deduction). Snapshots are never edited: the empty one is replaced by a new one.
+ */
+export function includeLateSquads(state: State, ctx: Ctx, roundId: string): number {
+  const round = mustRound(state, roundId);
+  if (round.id !== lastClosedRound(state)?.id) throw new DomainError("round_state", "ده متاح لآخر جولة اتقفلت بس.");
+  const teams = lateSquadTeams(state, roundId);
+  if (!teams.length) return 0;
+  const ids = new Set(teams.map((t) => t.id));
+  state.snapshots = state.snapshots.filter((s) => !(s.roundId === roundId && ids.has(s.teamId)));
+  for (const team of teams) {
+    state.snapshots.push({
+      id: uid("snap"),
+      roundId,
+      teamId: team.id,
+      eligible: true,
+      ineligibleReason: null,
+      squad: clone(team.squad!),
+      chip: null,
+      freeAvailable: team.allowance,
+      transfersCounted: 0,
+      deduction: 0,
+      playerPrice: round.playerPrice ?? state.season.playerPrice,
+      cardTemplateVersion: round.cardTemplateVersion ?? state.season.cardTemplateVersion,
+      lockedAt: ctx.now.toISOString(),
+    });
+  }
+  computeRound(state, roundId);
+  audit(state, ctx, "round.late_squads", "round", roundId, { teams: teams.map((t) => t.name) });
+  return teams.length;
+}
+
 export function finalizeRound(state: State, ctx: Ctx, roundId: string) {
   const round = mustRound(state, roundId);
   if (round.status === "finalized") return;

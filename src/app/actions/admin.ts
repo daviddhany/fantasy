@@ -45,6 +45,7 @@ import {
   updateCardTemplate,
   updateChild,
   selfRenamedChildren,
+  includeLateSquads,
   updateRound,
   updateSeason,
   voidRecord,
@@ -164,6 +165,15 @@ export async function restoreChildNamesAction(childIds: string[]) {
     await store.mutate(v.account.id, (s, ctx) => {
       for (const r of selfRenamedChildren(s)) if (wanted.has(r.childId)) updateChild(s, ctx, { childId: r.childId, displayName: r.original });
     });
+    return true;
+  });
+}
+
+/** Counts teams whose squad was completed after the lock. Changes the standings, so full admins only. */
+export async function includeLateSquadsAction(roundId: string) {
+  return admin(async (v) => {
+    if (!isFullAdmin(v.state, v.account)) throw new DomainError("forbidden", "ده من صلاحيات المشرف المسؤول عن كل الفصول.");
+    await store.mutate(v.account.id, (s, ctx) => includeLateSquads(s, ctx, roundId));
     return true;
   });
 }
